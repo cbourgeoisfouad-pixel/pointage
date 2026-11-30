@@ -1,0 +1,2656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pointage">
+<meta name="theme-color" content="#1f2937">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<title>Pointage — CB Assurance</title>
+<meta name="app-build" content="BUILD_2026-11-09_1">
+<style>
+  :root{
+    --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --green:#16a34a; --green-bg:#dcfce7; --amber:#d97706; --amber-bg:#fef3c7;
+    --red:#dc2626; --red-bg:#fee2e2; --blue:#2563eb; --blue-bg:#dbeafe;
+    --primary:#2563eb;
+    --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+    --nav-h:54px; --nav-total:calc(env(safe-area-inset-top,0px) + 54px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;overscroll-behavior-y:contain;}
+
+  /* ===================== BARRE DE NAVIGATION GLOBALE ===================== */
+  #appbar{
+    position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);
+    padding-top:var(--safe-top); height:var(--nav-total);
+    display:flex;align-items:center;gap:12px;padding-left:12px;padding-right:12px;
+  }
+  .hamburger{
+    width:42px;height:42px;border:none;background:#f3f4f6;border-radius:10px;cursor:pointer;
+    display:grid;place-items:center;flex:none;
+  }
+  .hamburger span{display:block;width:20px;height:2.5px;background:var(--ink);border-radius:2px;margin:2.5px 0;}
+  .brand{font-size:17px;font-weight:800;}
+  .desktop-tabs{display:none;gap:6px;}
+  .tab{border:none;background:#f3f4f6;color:var(--muted);padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;}
+  .tab:hover{background:#e5e7eb;}
+  .tab.active{background:var(--primary);color:#fff;}
+  @media(min-width:760px){
+    .hamburger{display:none;}
+    .brand{display:none;}
+    .desktop-tabs{display:flex;}
+  }
+
+  /* tiroir mobile (menu ☰) */
+  #overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;opacity:0;pointer-events:none;transition:opacity .25s;}
+  #overlay.show{opacity:1;pointer-events:auto;}
+  #drawer{
+    position:fixed;top:0;left:0;bottom:0;width:76%;max-width:300px;background:#fff;z-index:70;
+    transform:translateX(-100%);transition:transform .25s;box-shadow:2px 0 20px rgba(0,0,0,.18);
+    padding-top:var(--safe-top);
+  }
+  #drawer.open{transform:none;}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 12px;border-bottom:1px solid var(--line);}
+  .drawer-head .t{font-size:16px;font-weight:800;}
+  .drawer-close{width:36px;height:36px;border:none;background:#f3f4f6;border-radius:9px;font-size:18px;cursor:pointer;}
+  .drawer-link{display:block;width:100%;text-align:left;border:none;background:none;padding:15px 18px;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;}
+  .drawer-link.active{background:var(--blue-bg);color:var(--blue);}
+
+  /* conteneur des pages */
+  .page{display:none;}
+  .page.active{display:block;animation:pageIn .18s ease-out;}
+  @keyframes pageIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion: reduce){.page.active{animation:none;}}
+  button,.tab,.drawer-link,.todo-card,.ws-row,.emp-card{touch-action:manipulation;}
+  .fs.show{animation:pageIn .18s ease-out;}
+
+  /* page vide (placeholder) */
+  .page-empty{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px;color:var(--muted);}
+  .pe-num{font-size:34px;font-weight:800;color:var(--ink);margin-bottom:10px;}
+  .page-empty p{line-height:1.5;font-size:15px;}
+
+  /* ===================== POINTAGE (PAGE 1) ===================== */
+  header{position:sticky;top:var(--nav-total);z-index:10;background:#1f2937;color:#fff;padding:12px 14px;}
+  .header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+  .app-name{font-size:12px;color:#9ca3af;font-weight:700;letter-spacing:.5px;text-transform:uppercase;}
+  .datenav{display:flex;align-items:center;gap:8px;margin-top:2px;}
+  .datenav .big-date{font-size:22px;font-weight:800;line-height:1.1;text-transform:capitalize;}
+  .nav-arrow{background:rgba(255,255,255,.12);border:none;color:#fff;width:30px;height:30px;border-radius:8px;font-size:17px;cursor:pointer;flex:none;display:grid;place-items:center;}
+  .today-btn{margin-top:8px;background:#fbbf24;color:#1f2937;border:none;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:700;cursor:pointer;}
+  .icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:40px;height:40px;border-radius:10px;font-size:20px;display:grid;place-items:center;cursor:pointer;flex:none;}
+  .icon-btn:active{background:rgba(255,255,255,.25);}
+  .btn-stack{display:flex;gap:8px;}
+
+  main{padding:8px 12px calc(28px + var(--safe-bottom));}
+  .section-title{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 4px 8px;display:flex;align-items:center;gap:7px;}
+  .section-banner{font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin:18px 12px 10px;padding:10px 14px;border-radius:12px;display:flex;align-items:center;gap:8px;color:#fff;}
+  .section-banner.todo{background:#1d4ed8;}
+  .section-banner.rest{background:#64748b;}
+  .section-banner.done{background:#15803d;}
+  .section-title.now{color:var(--green);}
+  .pulse{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(22,163,74,.5);animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.5);}70%{box-shadow:0 0 0 7px rgba(22,163,74,0);}100%{box-shadow:0 0 0 0 rgba(22,163,74,0);}}
+
+  .person{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .person.now{box-shadow:0 0 0 2px var(--green), 0 1px 2px rgba(0,0,0,.05);}
+  .p-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .p-name{font-size:17px;font-weight:700;}
+  .edit-day{background:#f3f4f6;border:none;color:var(--muted);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer;}
+
+  .slot{border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin-bottom:8px;}
+  .slot:last-child{margin-bottom:0;}
+  .slot-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;}
+  .slot-head .lbl{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  .slot-head .plan{font-size:17px;font-weight:800;}
+  .slot-head .plan-edit{cursor:pointer;color:#1d4ed8;border-bottom:1px dashed #93b4f7;padding-bottom:1px;}
+  .slot-head .plan-edit.none{color:var(--muted);}
+  .slot-head .plan.none{color:var(--muted);font-weight:600;}
+  .qbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+  .qbtns button{border:1.5px solid var(--line);background:#fff;color:var(--muted);padding:11px 0;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .05s;}
+  .qbtns button:active{transform:scale(.96);}
+  .qbtns button.sel.green{background:var(--green);border-color:var(--green);color:#fff;}
+  .qbtns button.sel.amber{background:var(--amber);border-color:var(--amber);color:#fff;}
+  .qbtns button.sel.red{background:var(--red);border-color:var(--red);color:#fff;}
+  .qbtns button.sel.blue{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .slot-foot{margin-top:8px;font-size:14px;font-weight:600;}
+  .slot-foot.ok{color:var(--green);}
+  .slot-foot input[type="time"]{border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;font-size:15px;font-weight:700;color:var(--ink);}
+  .slot-foot.retard-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .slot-foot.retard-pick select{border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;font-weight:700;color:var(--ink);background:#fff;}
+  .ret-ok{background:var(--primary);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-size:14px;font-weight:700;cursor:pointer;}
+  .ret-done{color:var(--green);font-weight:700;font-size:13px;}
+  .slot-foot label{color:var(--muted);font-size:13px;margin-right:6px;}
+
+  .repos{background:#eef1f4;border-radius:12px;padding:12px;color:var(--muted);font-size:14px;line-height:1.5;}
+  .repos b{color:var(--ink);}
+
+  .empty{text-align:center;color:var(--muted);padding:48px 24px;}
+  .empty p{line-height:1.5;}
+  .btn-primary{background:var(--primary);color:#fff;border:none;border-radius:12px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;}
+
+  .screen{display:none;}
+  .screen.show{display:block;}
+  #home.screen{display:block;}
+  #home.screen.hide{display:none;}
+  .sub-head{position:sticky;top:var(--nav-total);z-index:10;background:#1f2937;color:#fff;padding:12px;display:flex;align-items:center;gap:10px;}
+  .sub-head h2{font-size:18px;margin:0;font-weight:700;flex:1;}
+
+  .settings-list{padding:12px;}
+  .emp-row{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:8px 10px;margin-bottom:8px;}
+  .emp-row input.nm{flex:1;border:none;font-size:16px;padding:8px;background:transparent;color:var(--ink);min-width:0;}
+  .emp-row input.nm:focus{outline:none;background:#f9fafb;border-radius:8px;}
+  .hours-btn{background:var(--blue-bg);color:var(--blue);border:none;border-radius:9px;padding:9px 11px;font-size:13px;font-weight:700;cursor:pointer;flex:none;}
+  .del-btn{background:var(--red-bg);color:var(--red);border:none;width:38px;height:38px;border-radius:9px;font-size:18px;cursor:pointer;flex:none;}
+  .add-row{display:flex;gap:8px;padding:4px 12px 16px;}
+  .add-row input{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:13px;font-size:16px;}
+  .add-row input:focus{outline:none;border-color:var(--primary);}
+  .add-btn{background:var(--primary);color:#fff;border:none;border-radius:12px;padding:0 18px;font-size:24px;font-weight:700;cursor:pointer;}
+
+  .preset{background:var(--card);border-radius:12px;padding:12px;margin:12px;}
+  .preset .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .preset .row + .row{margin-top:8px;}
+  .preset input[type="time"]{border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;font-weight:700;}
+  .preset .pbtn{background:var(--blue-bg);color:var(--blue);border:none;border-radius:9px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;}
+  .preset .hint2{color:var(--muted);font-size:12px;}
+  .tpl-day{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px;margin:0 12px 8px;}
+  .day-stats{display:flex;gap:8px;margin:12px;}
+  .day-stats .ds-group{flex:1;background:var(--card);border-radius:14px;padding:8px 8px 10px;border:1.5px solid #e5e7eb;}
+  .day-stats .ds-group.ds-reel{border-color:#86efac;}
+  .day-stats .ds-title{font-size:11px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;text-align:center;margin-bottom:6px;}
+  .day-stats .ds-cells{display:flex;gap:6px;}
+  .day-stats .ds-item{flex:1;text-align:center;display:flex;flex-direction:column;gap:2px;}
+  .day-stats .ds-item b{font-size:20px;line-height:1;}
+  .day-stats .ds-item span{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.4px;}
+  .day-stats .ds-green b{color:#15803d;}
+  .day-stats .ds-red b{color:#b91c1c;}
+  .day-stats .ds-gray b{color:#6b7280;}
+  .cong-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;border:1px solid #e5e7eb;}
+  .cong-info{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .cong-dates{font-size:12.5px;color:#6b7280;}
+  .cong-actions{display:flex;align-items:center;gap:8px;flex:none;}
+  .cong-del{background:none;border:none;font-size:18px;cursor:pointer;padding:4px;}
+  .tpl-total{background:var(--card);border-radius:14px;padding:12px 14px;margin:12px;border:2px solid #1f2937;}
+  .tpl-total .tt-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:15px;}
+  .tpl-total .tt-row b{font-size:16px;}
+  .tpl-total .tt-sub{font-size:12px;color:#6b7280;padding:2px 0 6px;}
+  .tpl-total .tt-sup b{color:#b45309;}
+  .tpl-total .tt-zero b{color:#6b7280;font-weight:600;}
+  .tpl-day .dname{width:42px;font-weight:800;font-size:14px;flex:none;}
+  .tpl-day .times{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;}
+  .tpl-day .times input[type="time"]{border:1.5px solid var(--line);border-radius:9px;padding:9px 8px;font-size:15px;font-weight:700;width:104px;}
+  .tpl-day .times .arrow{color:var(--muted);}
+  .tpl-day.off .times{opacity:.35;pointer-events:none;}
+  .tpl-day .reposlbl{flex:1;text-align:right;color:var(--muted);font-weight:600;}
+  .sw{position:relative;width:46px;height:28px;flex:none;}
+  .sw input{opacity:0;width:0;height:0;}
+  .sw .slider{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s;cursor:pointer;}
+  .sw .slider:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .sw input:checked + .slider{background:var(--green);}
+  .sw input:checked + .slider:before{transform:translateX(18px);}
+
+  .ov-card{background:var(--card);border-radius:12px;padding:14px;margin:12px;}
+  .ov-card .line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+  .ov-card .line:last-child{border-bottom:none;}
+  .ov-card input[type="time"]{border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;font-weight:700;width:110px;}
+  .ov-actions{display:flex;gap:8px;margin:0 12px;}
+  .ov-actions button{flex:1;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+  .ov-save{background:var(--primary);color:#fff;}
+  .ov-reset{background:#f3f4f6;color:var(--muted);}
+
+  .hist-day{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 10px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;}
+  .hist-day .d{font-size:16px;font-weight:700;text-transform:capitalize;}
+  .hist-day .mini{display:flex;gap:6px;margin-top:6px;}
+  .chip{padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;gap:4px;}
+  .chip.g{background:var(--green-bg);color:var(--green);}
+  .chip.am{background:var(--amber-bg);color:var(--amber);}
+  .chip.r{background:var(--red-bg);color:var(--red);}
+  .toolbar{padding:12px;}
+  .btn-export{width:100%;background:#047857;color:#fff;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+  .hint{color:var(--muted);font-size:13px;text-align:center;padding:4px 24px 20px;line-height:1.5;}
+
+  .detail-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:10px;padding:12px;margin:0 12px 6px;}
+  .detail-row .dn{font-weight:700;}
+  .detail-vals{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .badge{padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .badge.green{background:var(--green-bg);color:var(--green);}
+  .badge.amber{background:var(--amber-bg);color:var(--amber);}
+  .badge.red{background:var(--red-bg);color:var(--red);}
+  .badge.blue{background:var(--blue-bg);color:var(--blue);}
+  .badge.none{background:#e5e7eb;color:var(--muted);}
+  .detail-head{font-size:13px;color:var(--muted);margin:16px 16px 8px;text-transform:uppercase;letter-spacing:.5px;}
+
+  /* onglets ordinateur : autoriser le défilement si beaucoup de pages */
+  .desktop-tabs{overflow-x:auto;}
+  .tab{white-space:nowrap;}
+
+  /* ===================== PAGE 2 : PLANNINGS DE LA SEMAINE ===================== */
+  .week-head{display:flex;align-items:center;gap:8px;background:#1f2937;color:#fff;padding:14px 12px;}
+  .week-label{flex:1;text-align:center;font-size:17px;font-weight:800;line-height:1.2;}
+  .week-quick{display:flex;gap:8px;padding:10px 12px 4px;}
+  .week-quick button{flex:1;background:#eef1f4;border:none;border-radius:10px;padding:11px;font-weight:700;color:var(--ink);cursor:pointer;font-size:13px;}
+  .week-quick button:active{background:#e0e4e9;}
+  .week-quick .wk-print{background:#1f2937;color:#fff;}
+  .week-wrap{overflow-x:auto;padding:8px 12px calc(20px + var(--safe-bottom));-webkit-overflow-scrolling:touch;}
+  table.wk{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;}
+  .wk thead th{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;padding:6px 4px 8px;text-align:center;white-space:nowrap;line-height:1.25;}
+  .wk thead th.today{color:var(--primary);}
+  .wk .name-col{position:sticky;left:0;background:var(--bg);z-index:2;text-align:left;font-weight:700;font-size:13px;padding:4px 10px 4px 2px;min-width:104px;white-space:nowrap;}
+  .wk td .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:62px;height:50px;margin:3px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;font-weight:700;line-height:1.15;}
+  .wk td .cell .a{color:var(--ink);}
+  .wk td .cell span:last-child{color:var(--muted);}
+  .wk td .cell.repos{color:var(--muted);font-weight:600;background:#f7f8fa;}
+  .wk td .cell.ovr{border-color:var(--blue);background:var(--blue-bg);}
+  .wk td .cell.abs-ec{color:#6d28d9;background:#f5f3ff;border-color:#ddd6fe;font-weight:700;font-size:11px;}
+  .wk td .cell.abs-cg{color:#b91c1c;background:#fdf2f2;border-color:#fecaca;font-weight:700;font-size:11px;}
+  .wk td .cell.abs-fer{color:#0f766e;background:#f0fdfa;border-color:#99f6e4;font-weight:700;font-size:11px;}
+  .wk td .cell.ovr .a,.wk td .cell.ovr span{color:var(--blue);}
+
+  /* ===================== MENU MODAL ===================== */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;}
+  .modal-overlay.show{opacity:1;pointer-events:auto;}
+  .modal{position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);opacity:0;pointer-events:none;
+    width:90%;max-width:420px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.3);transition:.2s;}
+  .modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
+  .modal-title{font-size:18px;font-weight:800;}
+  .modal-sub{color:var(--muted);font-size:14px;margin:3px 0 12px;}
+  .modal .ov-card{margin:0;}
+  .modal-actions{display:flex;gap:8px;margin-top:14px;}
+  .modal-actions button{flex:1;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;}
+  .modal-note{color:var(--muted);font-size:12px;text-align:center;margin-top:10px;}
+
+  /* ===================== ÉDITEUR HORAIRES PLEIN ÉCRAN ===================== */
+  .fs{position:fixed;inset:0;z-index:78;background:var(--bg);overflow-y:auto;display:none;padding-bottom:calc(24px + var(--safe-bottom));}
+  .fs.show{display:block;}
+  .fs .sub-head{top:0;padding-top:calc(var(--safe-top) + 12px);}
+
+  /* ===================== PAGE 4 : SALARIÉS ===================== */
+  .resp-bulle{background:var(--card);border-radius:14px;padding:14px;margin:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .resp-title{font-size:15px;font-weight:800;margin-bottom:10px;}
+  .resp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:700;}
+  .resp-row:last-child{border-bottom:none;}
+  .resp-add{display:flex;gap:8px;margin-top:10px;}
+  .resp-add input{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:11px;font-size:16px;min-width:0;}
+  .resp-add input:focus{outline:none;border-color:var(--primary);}
+  .resp-add button{background:var(--primary);color:#fff;border:none;border-radius:10px;width:46px;font-size:22px;font-weight:700;cursor:pointer;flex:none;}
+  .resp-hint{color:var(--muted);font-size:12px;margin-top:8px;}
+  .emp-search{padding:12px 12px 0;}
+  .emp-search input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;color:var(--ink);background:#fff;}
+  .emp-search input:focus{outline:none;border-color:var(--primary);}
+  .emp-cards{padding:12px;}
+  .emp-card{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .emp-main{flex:1;min-width:0;}
+  .emp-nom{font-size:17px;font-weight:700;}
+  .emp-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:3px;font-size:13px;color:var(--muted);font-weight:600;}
+  .emp-meta .mat{color:var(--ink);}
+  .emp-meta i{color:var(--muted);font-style:italic;}
+  .emp-actions{display:flex;gap:6px;flex:none;}
+  .emp-actions button{width:38px;height:38px;border:none;border-radius:9px;font-size:16px;cursor:pointer;padding:0;display:grid;place-items:center;}
+  .edit-emp{background:#eef1f4;color:var(--ink);}
+  .arch-btn{background:#fef3c7;color:#b45309;}
+  .restore-btn{background:var(--green-bg);color:var(--green);}
+  .emp-card.archived{opacity:.65;background:#f7f8fa;}
+  .emp-until{font-size:12px;color:#b91c1c;font-weight:600;margin-top:3px;}
+  .section-title.anc{margin:18px 6px 8px;}
+  .anc-note{font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted);}
+  .add-emp-bar{padding:4px 12px calc(24px + var(--safe-bottom));}
+  .btn-add-emp{width:100%;background:var(--primary);color:#fff;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:700;cursor:pointer;}
+
+  /* champs fiche salarié */
+  .form-fields{display:flex;flex-direction:column;gap:12px;}
+  .form-fields label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);}
+  .form-fields input{border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);font-weight:600;}
+  .form-fields input:focus{outline:none;border-color:var(--primary);}
+  .form-error{color:var(--red);font-size:13px;font-weight:700;margin-top:10px;min-height:1px;}
+  .req{color:var(--red);font-weight:700;font-size:11px;text-transform:none;}
+  .form-fields select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;color:var(--ink);font-weight:600;background:#fff;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+
+  /* poste / carte cliquable */
+  .emp-meta .poste{color:var(--ink);}
+  .emp-main{cursor:pointer;}
+  .emp-nom .chev{color:var(--muted);font-weight:700;}
+
+  /* NB JOBS (pointage technicien) */
+  .jobs-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1.5px dashed var(--blue);border-radius:11px;background:var(--blue-bg);}
+  .jobs-lbl{font-size:13px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;}
+  .jobs-row input{flex:1;border:1.5px solid var(--line);border-radius:9px;padding:9px 12px;font-size:18px;font-weight:800;text-align:center;color:var(--ink);max-width:120px;background:#fff;}
+  .jobs-row input:focus{outline:none;border-color:var(--primary);}
+
+  /* fiche salarié plein écran + documents */
+  .ed-card{background:var(--card);border-radius:14px;padding:16px;margin:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .ed-name{font-size:20px;font-weight:800;margin-bottom:10px;}
+  .ed-arch{font-size:12px;background:#fef3c7;color:#b45309;border-radius:999px;padding:2px 8px;font-weight:700;vertical-align:middle;}
+  .ed-rows{display:flex;flex-direction:column;}
+  .ed-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;}
+  .ed-row:last-child{border-bottom:none;}
+  .ed-row span{color:var(--muted);font-weight:600;}
+  .ed-fiche-actions{display:flex;gap:8px;margin-top:14px;}
+  .ed-fiche-actions button{flex:1;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;}
+  .ed-docs-head{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:800;margin:18px 16px 8px;}
+  .btn-add-doc{display:block;margin:0 12px;background:var(--primary);color:#fff;border-radius:12px;padding:14px;font-size:15px;font-weight:700;text-align:center;cursor:pointer;}
+  .doc-row{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:12px;margin:8px 12px 0;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .doc-ic{font-size:22px;flex:none;}
+  .doc-name{flex:1;min-width:0;font-weight:600;cursor:pointer;word-break:break-word;}
+  .doc-name small{display:block;color:var(--muted);font-weight:600;font-size:12px;}
+
+  /* écran de connexion */
+  .login-screen{position:fixed;inset:0;z-index:200;background:#1f2937;display:none;align-items:center;justify-content:center;padding:24px;}
+  .login-screen.show{display:flex;}
+  .login-card{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.4);}
+  .login-logo{font-size:40px;text-align:center;}
+  .login-title{font-size:24px;font-weight:800;text-align:center;margin-top:4px;}
+  .login-sub{font-size:14px;color:var(--muted);text-align:center;margin:4px 0 18px;}
+  .login-card input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:14px;font-size:16px;margin-bottom:10px;}
+  .login-card input:focus{outline:none;border-color:var(--primary);}
+  .login-error{color:var(--red);font-size:13px;font-weight:700;min-height:18px;margin-bottom:6px;}
+  .login-btn{width:100%;background:var(--primary);color:#fff;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;}
+  .login-btn:disabled{opacity:.6;}
+
+  /* déconnexion + bandeaux */
+  .logout-btn{margin-left:auto;background:#f3f4f6;color:var(--muted);border:none;border-radius:9px;padding:9px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;}
+  .sync-warn{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--amber);color:#fff;font-size:13px;font-weight:700;text-align:center;padding:8px;display:none;}
+  .sync-warn.show{display:block;}
+  .import-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;background:var(--blue-bg);border:1px solid var(--blue);border-radius:12px;padding:12px;margin:12px;font-size:14px;color:var(--ink);}
+  .import-banner button{background:var(--primary);color:#fff;border:none;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13px;}
+
+  /* signer la journée */
+  .modal{max-height:92vh;overflow-y:auto;}
+  .valid-banner{border-radius:12px;padding:12px 14px;margin:10px 4px 6px;font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;}
+  .valid-banner.ready{background:var(--green-bg);border:1px solid var(--green);color:#065f46;}
+  .valid-banner.done{background:#eef2ff;border:1px solid var(--primary);color:#1e3a8a;}
+  .vb-btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:800;cursor:pointer;}
+  .vb-link{background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px;}
+  #list.locked .person{pointer-events:none;opacity:.7;}
+  .val-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px;}
+  .val-field select{border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);background:#fff;}
+  .val-sig-lbl{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px;}
+  .sig-canvas{width:100%;max-width:100%;height:210px;border:1.5px dashed var(--line);border-radius:12px;background:#fafafa;touch-action:none;display:block;}
+  .sig-clear{margin-top:8px;background:#f3f4f6;color:var(--muted);border:none;border-radius:9px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;}
+  .sig-wrap{position:relative;}
+  .sig-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:none;background:#fee2e2;color:#b91c1c;font-size:17px;font-weight:800;cursor:pointer;line-height:1;z-index:2;}
+  .sig-x:active{background:#fecaca;}
+
+  /* page Rapport */
+  .rap-signer{color:var(--primary);font-weight:700;}
+  .rap-back{display:flex;align-items:center;gap:12px;background:#1f2937;color:#fff;padding:12px 14px;font-size:16px;font-weight:700;text-transform:capitalize;}
+  .rap-back button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;flex:none;text-transform:none;}
+  .rap-jobs{background:var(--blue-bg);color:var(--blue);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;}
+  .rap-sign-block{background:var(--card);border-radius:12px;padding:14px;margin:14px 12px;}
+  .rap-sign-lbl{font-size:14px;margin-bottom:8px;}
+  .rap-sign-img{border:1px solid var(--line);border-radius:8px;max-width:320px;max-height:150px;background:#fff;}
+  .rap-actions{padding:0 12px calc(24px + var(--safe-bottom));}
+
+  /* bulles rapport */
+  .rap-bulle{background:var(--card);border-radius:14px;padding:14px;margin:12px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .rap-bulle-title{font-size:15px;font-weight:800;margin-bottom:12px;}
+  .rap-bulle .hist-day{margin:0 0 8px;}
+  .wr-controls{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+  .wr-weeknav,.wr-empnav{display:flex;align-items:center;gap:8px;}
+  .wr-weeknav span{flex:1;text-align:center;font-weight:700;font-size:14px;}
+  .wr-weeknav button,.wr-empnav button{background:#eef1f4;border:none;border-radius:8px;width:36px;height:40px;font-size:17px;font-weight:700;cursor:pointer;flex:none;}
+  .wr-empnav select{flex:1;border:1.5px solid var(--line);border-radius:9px;padding:10px;font-size:15px;font-weight:700;background:#fff;min-width:0;}
+  .wr-emp{font-size:16px;font-weight:800;margin-bottom:6px;}
+  .wr-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline;}
+  .wr-day{font-weight:700;color:var(--muted);min-width:54px;flex:none;}
+  .wr-detail{text-align:right;}
+  .wr-detail b{color:var(--ink);}
+  .wr-repos,.wr-none{color:var(--muted);}
+  .wr-abs{color:var(--red);font-weight:700;}
+  .wr-fer{color:#0f766e;font-weight:700;}
+  .wr-partial{color:var(--amber);}
+  .wr-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:2px solid var(--ink);font-size:16px;font-weight:800;}
+  .wr-total b{color:var(--green);}
+  .rap-search{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:12px;font-size:16px;margin-bottom:10px;}
+  .rap-search:focus{outline:none;border-color:var(--primary);}
+  /* récap hebdo */
+  .recap-row{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;}
+  .recap-row:last-child{border-bottom:none;}
+  .recap-d{font-size:15px;font-weight:700;text-transform:capitalize;}
+  .recap-sub{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .recap-btn{flex:none;background:#047857;color:#fff;border:none;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .recap-wait{flex:none;font-size:12px;color:var(--amber);font-weight:700;}
+  /* rapport personnalisé */
+  .cust-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);}
+  .cust-field select,.cust-field input{border:1.5px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-weight:600;color:var(--ink);background:#fff;}
+  .cust-field select:focus,.cust-field input:focus{outline:none;border-color:var(--primary);}
+  .cust-dates{display:flex;gap:10px;margin-top:10px;}
+  .cust-dates .cust-field{flex:1;}
+  .recap-cal{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px;}
+  .recap-clear{flex:none;background:#eef1f4;color:var(--ink);border:none;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13px;cursor:pointer;}
+
+  /* barre : appliquer le même horaire à tous (semaine de référence) */
+  .bulk-bar{margin:14px 16px 0;background:var(--card);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);}
+  .bulk-title{font-weight:800;font-size:14px;margin-bottom:10px;}
+  .bulk-row{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;}
+  .bulk-row label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted);gap:4px;}
+  .bulk-row input[type=time]{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;}
+  .bulk-arrow{align-self:center;font-size:18px;color:var(--muted);padding-bottom:8px;}
+  .bulk-apply{flex:none;margin:0;}
+  .bulk-msg{margin-top:10px;font-size:13px;font-weight:700;}
+  .bulk-msg.ok{color:#047857;}
+  .bulk-msg.err{color:#dc2626;}
+
+  /* barre semaine partagée + relevés à signer */
+  .rap-weekbar{display:flex;align-items:center;gap:8px;background:#1f2937;color:#fff;padding:10px 12px;}
+  .rap-weekbar span{flex:1;text-align:center;font-weight:800;font-size:15px;text-transform:capitalize;}
+  .rap-weekbar button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;width:36px;height:38px;font-size:17px;font-weight:700;cursor:pointer;flex:none;}
+  .ws-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;}
+  .ws-row:last-child{border-bottom:none;}
+  .ws-main{flex:1;min-width:0;cursor:pointer;}
+  .ws-name{font-size:16px;font-weight:700;}
+  .ws-tot{font-size:13px;color:var(--muted);font-weight:600;}
+  .ws-status{flex:none;border:none;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;background:var(--amber-bg);color:var(--amber);white-space:nowrap;}
+  .ws-status.ok{background:var(--green);color:#fff;}
+
+  /* document relevé salarié */
+  .es-doc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px;}
+  .es-doc-title{font-size:18px;font-weight:800;text-align:center;margin-bottom:14px;}
+  .es-doc-id{font-size:15px;}
+  .es-doc-period{color:var(--muted);font-size:14px;margin:2px 0 12px;}
+  .es-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .es-table th,.es-table td{border:1px solid var(--line);padding:7px 9px;text-align:left;}
+  .es-table th{background:#f3f4f6;font-weight:700;}
+  .es-total{margin-top:12px;font-size:15px;font-weight:800;}
+  .es-cert{margin-top:14px;font-size:13px;color:#374151;line-height:1.5;}
+  .es-signed{margin:0 12px;color:var(--green);font-weight:700;}
+  .es-sigshow{margin:8px 12px;display:flex;flex-direction:column;gap:14px;}
+  .es-sigshow img{margin-top:6px;}
+  .es-sigzone{margin:12px;}
+  .es-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .es-actions button{flex:1;min-width:150px;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn-mail{background:#0891b2;color:#fff;}
+  .ws-mail{flex:none;background:#e0f2fe;color:#0891b2;border:none;border-radius:9px;width:42px;height:38px;font-size:16px;cursor:pointer;}
+  .ws-mail.off{opacity:.4;}
+  .ws-wa{background:#dcfce7;}
+  .ws-wa.sent{background:#16a34a;color:#fff;font-weight:800;}
+  .es-tablewrap{overflow-x:auto;margin-top:4px;-webkit-overflow-scrolling:touch;}
+  .es-editrow{cursor:pointer;}
+  .es-editrow:active{background:#eff6ff;}
+  .es-pen{color:#1d4ed8;font-size:12px;}
+  .es-dayedit{margin-top:12px;padding:12px;border:2px solid #1d4ed8;border-radius:12px;background:#eff6ff;}
+  .es-de-title{font-weight:800;margin-bottom:8px;}
+  .es-de-row{display:flex;gap:14px;flex-wrap:wrap;}
+  .es-de-row label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;}
+  .es-de-row input{font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;}
+  .es-de-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .es-de-clear{color:#b91c1c;}
+  .es-wa-btn{background:#16a34a;}
+  .todo-count{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 12px 8px;}
+  .todo-card{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:14px;margin:0 12px 10px;cursor:pointer;border-left:5px solid #d1d5db;}
+  .todo-card.alert{border-left-color:#dc2626;}
+  .todo-card.warn{border-left-color:#f59e0b;}
+  .todo-card.info{border-left-color:#3b82f6;}
+  .todo-card:active{transform:scale(.985);}
+  .todo-ico{font-size:20px;flex:none;}
+  .todo-txt{flex:1;font-size:14px;line-height:1.4;}
+  .todo-arrow{color:var(--muted);font-size:22px;flex:none;}
+  .todo-push{background:var(--card);border-radius:14px;padding:14px;margin:14px 12px 4px;font-size:14px;line-height:1.5;border:2px solid #1d4ed8;}
+  .todo-push.on{border-color:#16a34a;}
+  .todo-push.off{border-color:var(--line);color:#6b7280;}
+  .sync-badge{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--safe-bottom,0px));z-index:950;
+    font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:999px;pointer-events:none;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);transition:background .3s,color .3s;}
+  .sync-badge.ok{background:#dcfce7;color:#15803d;}
+  .sync-badge.busy{background:#fef3c7;color:#92400e;}
+  .sync-badge.err{background:#fee2e2;color:#b91c1c;}
+  .upd-banner{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:960;background:#1d4ed8;color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;}
+  .upd-banner button{background:#fff;color:#1d4ed8;border:none;border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;cursor:pointer;}
+  .es-table .es-num{text-align:right;white-space:nowrap;font-weight:700;}
+  .es-split{margin-top:14px;border-top:2px solid var(--ink);padding-top:8px;}
+  .es-split .ln{display:flex;justify-content:space-between;padding:4px 0;font-size:14px;}
+  .es-split .ln.sup b{color:var(--amber);}
+  .es-split .ln.tot{font-size:16px;font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:8px;}
+  .es-hint2{color:var(--muted);font-size:12px;margin-top:6px;}
+  .wr-sup{color:var(--amber);font-weight:700;}
+  .wr-split{margin-top:6px;font-size:13px;color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- ===================== ÉCRAN DE CONNEXION ===================== -->
+<div id="login" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">🕒</div>
+    <div class="login-title">Pointage</div>
+    <div class="login-sub">Connecte-toi pour accéder à l'application</div>
+    <input id="loginEmail" type="email" placeholder="Email" autocomplete="username" autocapitalize="off" onkeydown="if(event.key==='Enter')doLogin()">
+    <input id="loginPwd" type="password" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-error" id="loginErr"></div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">Se connecter</button>
+  </div>
+</div>
+<div id="syncWarn" class="sync-warn">⚠️ Synchronisation interrompue — vérifie ta connexion internet</div>
+
+<!-- ===================== BARRE DE NAV GLOBALE ===================== -->
+<div id="appbar">
+  <button class="hamburger" onclick="openDrawer()" aria-label="Menu"><span></span><span></span><span></span></button>
+  <div class="brand" id="brand">Page 1</div>
+  <div class="desktop-tabs" id="desktopTabs"></div>
+  <button class="logout-btn" id="logoutBtn" onclick="doLogout()" title="Se déconnecter" style="display:none;">Déconnexion</button>
+</div>
+
+<!-- tiroir mobile -->
+<div id="overlay" onclick="closeDrawer()"></div>
+<nav id="drawer">
+  <div class="drawer-head"><span class="t">Menu</span><button class="drawer-close" onclick="closeDrawer()">✕</button></div>
+  <div id="drawerLinks"></div>
+</nav>
+
+<!-- Pastille d'état de sauvegarde (toutes pages) -->
+<div id="syncBadge" class="sync-badge ok">✓ Tout est sauvegardé</div>
+
+<!-- ===================== PAGE 1 : POINTAGE ===================== -->
+<section class="page active" id="page1">
+
+  <div id="home" class="screen">
+    <header>
+      <div class="header-top">
+        <div style="min-width:0;">
+          <div class="app-name">Pointage</div>
+          <div class="datenav">
+            <button class="nav-arrow" onclick="changeDay(-1)">‹</button>
+            <div class="big-date" id="bigDate"></div>
+            <button class="nav-arrow" onclick="changeDay(1)">›</button>
+          </div>
+          <button class="today-btn" id="todayBtn" onclick="goToday()" style="display:none;">Revenir à aujourd'hui</button>
+        </div>
+        <div class="btn-stack">
+          <button class="icon-btn" onclick="showHistory()" title="Historique">🗓</button>
+          <button class="icon-btn" onclick="goPage(4)" title="Salariés">👤</button>
+          <button class="icon-btn" onclick="printWeekPlanningPDF()" title="PDF planning de la semaine">🖨️</button>
+        </div>
+      </div>
+    </header>
+    <main id="list"></main>
+  </div>
+
+  <div id="history" class="screen">
+    <div class="sub-head"><button class="icon-btn" onclick="showHome()">‹</button><h2>Historique</h2></div>
+    <div class="toolbar"><button class="btn-export" onclick="exportCSV()">⬇️ Exporter en Excel (CSV)</button></div>
+    <div id="histList"></div>
+    <p class="hint" id="histHint"></p>
+  </div>
+
+  <div id="detail" class="screen">
+    <div class="sub-head"><button class="icon-btn" onclick="showHistory()">‹</button><h2 id="detailTitle">Détail</h2></div>
+    <div id="detailBody"></div>
+  </div>
+
+</section>
+
+<!-- ===================== PAGES 2 À 5 (VIDES) ===================== -->
+<section class="page" id="page2">
+  <div class="week-head">
+    <button class="nav-arrow" onclick="changeWeek(-1)">‹</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button class="nav-arrow" onclick="changeWeek(1)">›</button>
+  </div>
+  <div class="week-quick">
+    <button class="wk-print" onclick="printWeekPlanningPDF(weekRef)">🖨️ Imprimer cette semaine (A4 vestiaire)</button>
+  </div>
+  <div class="week-quick">
+    <button onclick="weekTo(0)">Cette semaine</button>
+    <button onclick="weekTo(1)">Semaine prochaine</button>
+  </div>
+  <div class="week-wrap" id="weekWrap"></div>
+  <div class="bulk-bar">
+    <button class="btn-export" style="margin:0;width:100%;" onclick="applyRefToWeek()">↺ Appliquer la semaine de référence à cette semaine</button>
+    <div class="bulk-msg" id="weekResetMsg"></div>
+    <p class="hint" style="padding:8px 0 0;">Copie les horaires de la semaine de référence sur la semaine affichée et les fige : tu peux ensuite les modifier librement, sans aucun lien avec la référence.</p>
+  </div>
+  <p class="hint">Touche une case pour fixer ou modifier l'horaire d'un jour. <b>Blanc</b> = la case suit la semaine de référence (si tu modifies la référence, ça se met à jour ici). <b>Bleu</b> = horaire figé pour cette semaine uniquement (indépendant de la référence). Pour changer les horaires habituels qui se répètent, va dans « Semaine de référence » (ou page « Salariés » → 🕗 Horaires).</p>
+</section>
+<section class="page" id="page3">
+  <div class="week-head"><div class="week-label">Semaine de référence</div></div>
+  <p class="hint" style="padding:12px 16px 0;">Horaires de base appliqués <b>automatiquement à toutes les semaines à venir</b>. C'est la trame qui se répète.</p>
+  <div class="week-wrap" id="baseWrap"></div>
+  <div class="bulk-bar">
+    <div class="bulk-title">⏱️ Appliquer le même horaire à tous les salariés</div>
+    <div class="bulk-row">
+      <label>Arrivée<input type="time" id="bulkArr" value="09:00"></label>
+      <span class="bulk-arrow">→</span>
+      <label>Sortie<input type="time" id="bulkDep" value="18:00"></label>
+      <button class="btn-export bulk-apply" onclick="applyBulkHours()">Appliquer à tous</button>
+    </div>
+    <div class="bulk-msg" id="bulkMsg"></div>
+  </div>
+  <p class="hint">Touche une case pour régler l'horaire habituel d'un jour. Pour un changement ponctuel sur une semaine donnée, utilise « Plannings semaine ».</p>
+</section>
+<section class="page" id="page4">
+  <div class="week-head"><div class="week-label">Salariés</div></div>
+  <div class="resp-bulle">
+    <div class="resp-title">👔 Responsables</div>
+    <div id="respList"></div>
+    <div class="resp-add"><input id="newResp" type="text" placeholder="Nom du responsable" autocomplete="off"><button onclick="addResp()">+</button></div>
+    <p class="resp-hint">Ce sont eux qui signent les rapports (du jour et de la semaine). Pas d'horaire.</p>
+  </div>
+  <div id="importBanner" class="import-banner" style="display:none;">
+    <span>📥 Des salariés sont enregistrés sur <b>cet appareil</b> mais pas encore en ligne.</span>
+    <button onclick="importLocal()">Importer en ligne maintenant</button>
+  </div>
+  <div class="emp-search"><input id="empSearch" type="search" placeholder="🔍 Rechercher un nom ou un matricule…" oninput="renderEmployees()" autocomplete="off"></div>
+  <div id="empCards" class="emp-cards"></div>
+  <div class="add-emp-bar"><button class="btn-add-emp" onclick="openEmpForm(null)">＋ Ajouter un salarié</button></div>
+</section>
+<section class="page" id="page5">
+  <div class="week-head"><div class="week-label">Rapport</div></div>
+  <div id="rapportMain">
+    <div class="rap-weekbar"><button onclick="repWeek(-1)">‹</button><span id="repWeekLabel"></span><button onclick="repWeek(1)">›</button></div>
+    <div class="rap-bulle">
+      <div class="rap-bulle-title">✍️ À faire signer — semaine ci-dessus</div>
+      <div id="weekSignList"></div>
+    </div>
+    <div class="rap-bulle">
+      <div class="rap-bulle-title">📊 Récapitulatifs hebdomadaires (heures sup)</div>
+      <div class="recap-cal"><label class="cust-field" style="flex:1;">📅 Choisir une semaine (par date)<input type="date" id="recapDate" onchange="renderRecapList()"></label><button class="recap-clear" onclick="document.getElementById('recapDate').value='';renderRecapList();">Toutes</button></div>
+      <div id="recapList"></div>
+    </div>
+    <div class="rap-bulle">
+      <div class="rap-bulle-title">🛠️ Créer un rapport personnalisé</div>
+      <label class="cust-field">Salarié<select id="custEmp"></select></label>
+      <div class="cust-dates"><label class="cust-field">Du<input type="date" id="custStart"></label><label class="cust-field">Au<input type="date" id="custEnd"></label></div>
+      <button class="btn-export" style="margin-top:12px;" onclick="genCustomReport()">📄 Générer le PDF</button>
+      <div class="form-error" id="custErr"></div>
+    </div>
+    <div class="rap-bulle">
+      <div class="rap-bulle-title">🗓️ Rapports du jour (journées signées)</div>
+      <input id="rapSearch" class="rap-search" type="search" placeholder="🔍 Rechercher une date (ex. « 10 janvier »)…" oninput="renderRapportList()" autocomplete="off">
+      <div id="rapportList"></div>
+    </div>
+  </div>
+  <div id="rapportDetail" style="display:none;">
+    <div class="rap-back"><button onclick="backRapport()">‹ Retour</button> <span id="rapTitle"></span></div>
+    <div id="rapBody"></div>
+  </div>
+</section>
+
+<section class="page" id="page6">
+  <div class="week-head"><div class="week-label">À faire</div></div>
+  <div id="todoList"></div>
+</section>
+
+<section class="page" id="page7">
+  <div class="week-head"><div class="week-label">Congés</div></div>
+  <div class="rap-bulle">
+    <div class="rap-bulle-title">🏖️ Déclarer une absence</div>
+    <label class="cust-field">Salarié<select id="congEmp"></select></label>
+    <label class="cust-field">Motif<select id="congMotif"><option value="conge">🏖️ Congé</option><option value="maladie">🤒 Arrêt maladie</option></select></label>
+    <div class="cust-dates">
+      <label class="cust-field">Du<input type="date" id="congStart"></label>
+      <label class="cust-field">Au (inclus)<input type="date" id="congEnd"></label>
+    </div>
+    <button class="btn-primary" style="margin-top:12px;width:100%;" onclick="addConge()">＋ Enregistrer le congé</button>
+    <div class="form-error" id="congErr"></div>
+    <p class="hint" style="margin:10px 2px 0;">Le salarié sera automatiquement marqué « Absent » avec le motif choisi (Congé ou Arrêt maladie) sur tous ses jours de travail prévus jusqu'à la date de fin. Les jours déjà pointés ou validés ne sont pas touchés.</p>
+  </div>
+  <div class="rap-bulle">
+    <div class="rap-bulle-title">📅 Congés enregistrés</div>
+    <div id="congList"></div>
+  </div>
+</section>
+
+<!-- ===================== ARCHIVAGE : DATE DE SORTIE (modal) ===================== -->
+<div id="archOverlay" class="modal-overlay" onclick="closeArchive()"></div>
+<div id="archModal" class="modal">
+  <div class="modal-title">📦 Sortie des effectifs</div>
+  <p class="hint" id="archName" style="margin:4px 0 10px;"></p>
+  <label class="cust-field">Date de sortie des effectifs<input type="date" id="archDate"></label>
+  <p class="hint" style="margin:10px 0 0;">Le salarié disparaîtra du pointage et des plannings. Tout son historique de présence est conservé.</p>
+  <div class="modal-actions">
+    <button class="ov-reset" onclick="closeArchive()">Annuler</button>
+    <button class="ov-save" onclick="confirmArchive()">Archiver</button>
+  </div>
+</div>
+
+<!-- ===================== MENU ÉDITION HORAIRE (modal) ===================== -->
+<div id="modalOverlay" class="modal-overlay" onclick="closeSchedule()"></div>
+<div id="scheduleModal" class="modal">
+  <div class="modal-title" id="schedTitle">Horaire de ce jour</div>
+  <div class="modal-sub" id="schedSub"></div>
+  <div class="ov-card" id="schedCard"></div>
+  <div class="modal-actions">
+    <button class="ov-reset" id="schedReset" onclick="clearSchedule()">Rétablir l'habituel</button>
+    <button class="ov-save" onclick="saveSchedule()">Valider</button>
+  </div>
+  <p class="modal-note" id="schedNote">Ne change que ce jour précis. La semaine de référence n'est pas modifiée.</p>
+</div>
+
+<!-- ===================== ÉDITEUR HORAIRES (plein écran) ===================== -->
+<div id="template" class="fs">
+  <div class="sub-head"><button class="icon-btn" onclick="closeTemplate()">‹</button><h2 id="tplTitle">Horaires</h2></div>
+  <div class="preset">
+    <div class="row">
+      <span class="hint2">Remplissage rapide :</span>
+      <input type="time" id="presetArr" value="09:00"> <span class="arrow">→</span>
+      <input type="time" id="presetDep" value="18:00">
+    </div>
+    <div class="row">
+      <button class="pbtn" onclick="applyPreset([1,2,3,4,5])">Appliquer Lun→Ven</button>
+      <button class="pbtn" onclick="applyPreset([1,2,3,4,5,6,0])">Tous les jours</button>
+    </div>
+  </div>
+  <div id="tplDays"></div>
+  <div id="tplTotal" class="tpl-total"></div>
+  <p class="hint">Décoche un jour pour « repos ». Tu peux mettre une heure différente chaque jour.</p>
+</div>
+
+<!-- ===================== FICHE SALARIÉ — PAGE COMPLÈTE (documents) ===================== -->
+<div id="empDetail" class="fs">
+  <div class="sub-head"><button class="icon-btn" onclick="closeEmpDetail()">‹</button><h2 id="edTitle">Fiche salarié</h2></div>
+  <div id="edBody"></div>
+</div>
+
+<!-- ===================== RELEVÉ HEBDO À SIGNER PAR LE SALARIÉ ===================== -->
+<div id="empSign" class="fs">
+  <div class="sub-head"><button class="icon-btn" onclick="closeEmpSign()">‹</button><h2>Relevé de présence</h2></div>
+  <div id="empSignBody"></div>
+</div>
+
+<!-- ===================== FICHE SALARIÉ (modal) ===================== -->
+<div id="empOverlay" class="modal-overlay" onclick="closeEmpForm()"></div>
+<div id="empModal" class="modal">
+  <div class="modal-title" id="empModalTitle">Nouveau salarié</div>
+  <div class="form-fields">
+    <label>N° de matricule <span class="req">obligatoire</span><input id="fMat" type="text" autocomplete="off"></label>
+    <label>Prénom<input id="fPrenom" type="text" autocomplete="off"></label>
+    <label>Nom<input id="fNom" type="text" autocomplete="off"></label>
+    <label>Poste<select id="fPoste"><option value="finition">Finition</option><option value="aspirateur">Aspirateur</option><option value="technicien">Technicien pare-brise</option><option value="admin">Admin</option></select></label>
+    <label>Téléphone<input id="fTel" type="tel" inputmode="tel" autocomplete="off"></label>
+    <label>Email<input id="fEmail" type="email" inputmode="email" autocomplete="off" placeholder="nom@exemple.fr"></label>
+    <label>Heures par semaine (contrat)<input id="fContrat" type="text" inputmode="numeric" autocomplete="off" placeholder="ex. 35"></label>
+    <label>Pause du midi (minutes)<input id="fPause" type="text" inputmode="numeric" autocomplete="off" placeholder="45"></label>
+  </div>
+  <div class="form-error" id="empError"></div>
+  <div class="modal-actions">
+    <button class="ov-reset" onclick="closeEmpForm()">Annuler</button>
+    <button class="ov-save" onclick="saveEmpForm()">Enregistrer</button>
+  </div>
+</div>
+
+<!-- ===================== SIGNER LA JOURNÉE (modal) ===================== -->
+<div id="valOverlay" class="modal-overlay" onclick="closeValidate()"></div>
+<div id="validateModal" class="modal">
+  <div class="modal-title">Signer la journée</div>
+  <div class="modal-sub" id="valDate"></div>
+  <label class="val-field">Qui valide la journée ?
+    <select id="valSigner"></select>
+  </label>
+  <div class="val-sig-lbl">Signature (signe dans le cadre avec le doigt)</div>
+  <div class="sig-wrap"><canvas id="sigCanvas" class="sig-canvas"></canvas><button class="sig-x" onclick="clearSig()" title="Effacer la signature">✕</button></div>
+  <div class="form-error" id="valErr"></div>
+  <div class="modal-actions">
+    <button class="ov-reset" onclick="closeValidate()">Annuler</button>
+    <button class="ov-save" id="valSaveBtn" onclick="saveValidate()">Valider et figer la journée</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+/* =========================================================
+   NAVIGATION GLOBALE (5 pages)
+   ========================================================= */
+const PAGES=["Pointage quotidien","Plannings semaine","Semaine de référence","Salariés","Rapport","À faire","Congés"];
+let currentPage=1;
+
+(function buildNav(){
+  document.getElementById("desktopTabs").innerHTML=PAGES.map((n,i)=>
+    `<button class="tab" data-page="${i+1}" onclick="goPage(${i+1})">${n}</button>`).join("");
+  document.getElementById("drawerLinks").innerHTML=PAGES.map((n,i)=>
+    `<button class="drawer-link" data-page="${i+1}" onclick="goPage(${i+1})">${n}</button>`).join("");
+})();
+
+function goPage(n){
+  currentPage=n;
+  for(let i=1;i<=7;i++) document.getElementById("page"+i).classList.toggle("active",i===n);
+  document.querySelectorAll(".tab,.drawer-link").forEach(el=>el.classList.toggle("active",+el.dataset.page===n));
+  document.getElementById("brand").textContent=PAGES[n-1];
+  closeDrawer();
+  if(n===1) showHome();
+  if(n===2) renderWeek();
+  if(n===3) renderBase();
+  if(n===4) renderEmployees();
+  if(n===5) renderRapport();
+  if(n===6) renderTodo();
+  if(n===7) renderConges();
+  window.scrollTo(0,0);
+  if(employees.length) saveCache(); // cache toujours frais pour le prochain démarrage
+}
+function openDrawer(){ document.getElementById("drawer").classList.add("open"); document.getElementById("overlay").classList.add("show"); }
+function closeDrawer(){ document.getElementById("drawer").classList.remove("open"); document.getElementById("overlay").classList.remove("show"); }
+
+/* =========================================================
+   POINTAGE (PAGE 1) — stockage local sur le téléphone
+   ========================================================= */
+const K_EMP="cb_employees", K_TPL="cb_templates", K_OVR="cb_overrides", K_REC="cb_records", K_SEED="pointage_seeded";
+
+const JOURS_C=["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"];
+const ORDRE=[1,2,3,4,5,6];   // lundi → samedi, jamais le dimanche (entreprise fermée)
+const DEFAULT_EMP=[{prenom:"Mathieu",nom:"Garnier"},{prenom:"Karim",nom:"Benali"},{prenom:"David",nom:"Lefèbvre"},{prenom:"Thomas",nom:"Moreau"},{prenom:"Sofiane",nom:"Andrieu"}];
+const ARR_LABEL={present:"Présent",retard:"En retard",absent:"Absent"};
+const DEP_LABEL={parti:"Parti",avance:"Parti en avance",heuresup:"Heure sup."};
+const ARR_COLOR={present:"green",retard:"amber",absent:"red"};
+const POSTE_LABEL={finition:"Finition",aspirateur:"Aspirateur",technicien:"Technicien pare-brise",admin:"Admin",laveur:"Finition"/* ancien nom */};
+const DEP_COLOR={parti:"green",avance:"blue",heuresup:"amber"};
+
+let employees=[], templates={}, overrides={}, records={}, validated={}, weekSigs={}, responsables=[];
+let conges=[], congesTableOk=true;
+let viewDate=startOfToday();
+let currentEmp=null;
+
+/* ================= BASE EN LIGNE (Supabase) ================= */
+const SB_URL="https://iicxvdjhlwjwlbacjqgk.supabase.co";
+const SB_KEY="sb_publishable_0Wb2TsVn-NJE4JllWS4nEQ_RtjLnM_Q";
+const sb=window.supabase.createClient(SB_URL, SB_KEY);
+
+/* ---- Chargement de toutes les données depuis le cloud ---- */
+/* Supabase limite chaque requête à 1000 lignes : on pagine pour TOUT récupérer. */
+async function fetchAll(table){
+  const out=[], PAGE=1000;
+  for(let i=0; i<50; i++){
+    const {data,error}=await sb.from(table).select("*").range(i*PAGE,(i+1)*PAGE-1);
+    if(error) throw error;
+    out.push(...(data||[]));
+    if(!data || data.length<PAGE) return out;
+  }
+  return out;
+}
+async function loadAll(){
+  // On télécharge TOUT d'abord ; les données en mémoire ne sont remplacées qu'en cas de succès complet.
+  let cngRows=null, cngOk=true;
+  const [emp,ovr,rec,val,wsig,resp]=await Promise.all([
+    fetchAll("cb_employees"), fetchAll("cb_overrides"), fetchAll("cb_records"),
+    fetchAll("cb_validations"), fetchAll("cb_week_signatures"), fetchAll("cb_responsables")
+  ]);
+  try{ cngRows=await fetchAll("cb_conges"); }catch(e){ cngOk=false; }
+  employees=[]; templates={}; overrides={}; records={}; validated={}; weekSigs={}; responsables=[]; conges=[]; congesTableOk=cngOk;
+  if(cngOk) conges=(cngRows||[]).map(r=>({id:r.id,empId:r.emp_id,start:r.start_date,end:r.end_date,motif:r.motif||"conge"}));
+  responsables=resp.slice().sort((a,b)=>(a.created_at||"").localeCompare(b.created_at||""));
+  val.forEach(r=>{ validated[r.date]={signer:r.signer||"",signature:r.signature||"",snapshot:r.snapshot||null,validated_at:r.validated_at}; });
+  wsig.forEach(r=>{ (weekSigs[r.week]=weekSigs[r.week]||{})[r.emp_id]={signature:r.signature||"",signed_at:r.signed_at,responsable:r.responsable||"",respSignature:r.resp_signature||""}; });
+  emp.forEach(r=>{
+    templates[r.id]=r.template||defaultTemplate();
+    employees.push({id:r.id,prenom:r.prenom||"",nom:r.nom||"",tel:r.tel||"",email:r.email||"",matricule:r.matricule||"",poste:r.poste||"finition",contrat:r.contrat||"",pause:(r.pause!=null?r.pause:"45"),archived:!!r.archived});
+    ensureTemplate(r.id);
+  });
+  ovr.forEach(r=>{ (overrides[r.date]=overrides[r.date]||{})[r.emp_id]={work:!!r.work,arr:r.arr||"",dep:r.dep||""}; });
+  rec.forEach(r=>{ (records[r.date]=records[r.date]||{})[r.emp_id]={arrStatus:r.arr_status||"",arrTime:r.arr_time||"",retardMin:r.retard_min||0,absMotif:r.abs_motif||"",depStatus:r.dep_status||"",depTime:r.dep_time||"",hsMin:r.hs_min||0,nbJobs:r.nb_jobs||""}; });
+}
+
+/* ---- Pastille d'état de sauvegarde (visible sur toutes les pages) ---- */
+let _pendWrites=0, _writeErr=false;
+function trackWrite(p){
+  _pendWrites++; updateSyncBadge();
+  return p.then(res=>{ if(res&&res.error){ _writeErr=true; } else { _writeErr=false; } return res; })
+          .catch(e=>{ _writeErr=true; return {error:e}; })
+          .finally(()=>{ _pendWrites=Math.max(0,_pendWrites-1); updateSyncBadge(); });
+}
+function updateSyncBadge(){
+  const b=document.getElementById("syncBadge"); if(!b) return;
+  if(!navigator.onLine){ b.className="sync-badge err"; b.innerHTML="⚠️ Hors ligne — saisies non sauvegardées"; return; }
+  if(_writeErr){ b.className="sync-badge err"; b.innerHTML="⚠️ Erreur de sauvegarde — vérifie le réseau"; return; }
+  if(_pendWrites>0){ b.className="sync-badge busy"; b.innerHTML="⏳ Enregistrement…"; return; }
+  b.className="sync-badge ok"; b.innerHTML="✓ Tout est sauvegardé";
+}
+window.addEventListener("online",()=>updateSyncBadge());
+window.addEventListener("offline",()=>updateSyncBadge());
+
+/* ---- Anti-cache : détecte qu'une nouvelle version du site est en ligne et force la mise à jour ---- */
+async function checkNewVersion(){
+  try{
+    const html=await (await fetch(location.pathname+"?nocache="+Date.now(),{cache:"no-store"})).text();
+    const m=html.match(/app-build" content="([^"]+)"/);
+    const mine=(document.querySelector('meta[name="app-build"]')||{}).content||"";
+    if(m && mine && m[1]!==mine){
+      let b=document.getElementById("updBanner");
+      if(!b){
+        b=document.createElement("div"); b.id="updBanner"; b.className="upd-banner";
+        b.innerHTML=`🔄 <b>Nouvelle version disponible</b><button onclick="location.reload()">Mettre à jour</button>`;
+        document.body.appendChild(b);
+      }
+    }
+  }catch(e){}
+}
+
+/* ---- Écritures granulaires (en arrière-plan) ---- */
+function syncErr(tag,error){ if(error){ console.error(tag,error); const w=document.getElementById("syncWarn"); if(w) w.classList.add("show"); } }
+function pushEmp(id){ const e=employees.find(x=>x.id===id); if(!e) return; trackWrite(sb.from("cb_employees").upsert({id:e.id,prenom:e.prenom||null,nom:e.nom||null,tel:e.tel||null,email:e.email||null,matricule:e.matricule||null,poste:e.poste||null,contrat:e.contrat||null,pause:(e.pause!=null?String(e.pause):null),archived:!!e.archived,template:templates[e.id]||defaultTemplate(),updated_at:new Date().toISOString()})).then(({error})=>syncErr("pushEmp",error)); }
+function pushRec(dk,id){ const en=recEntry(dk,id); trackWrite(sb.from("cb_records").upsert({date:dk,emp_id:id,arr_status:en.arrStatus||null,arr_time:en.arrTime||null,retard_min:en.retardMin||0,abs_motif:en.absMotif||null,dep_status:en.depStatus||null,dep_time:en.depTime||null,hs_min:en.hsMin||0,nb_jobs:en.nbJobs||null})).then(({error})=>syncErr("pushRec",error)); syncSnapshot(dk,id); }
+/* Cohérence : si la journée est déjà signée, une correction met aussi à jour le rapport signé (la signature est conservée) */
+function syncSnapshot(dk,id){
+  const v=validated[dk]; if(!v||!v.snapshot||!v.snapshot.rows) return;
+  const e=employees.find(x=>x.id===id); if(!e) return;
+  const p=planned(dk,e.id), en=(records[dk]&&records[dk][id])||{};
+  const fresh={nom:empName(e),matricule:e.matricule||"",poste:e.poste||"finition",planArr:p.arr||"",planDep:p.dep||"",
+    arrStatus:en.arrStatus||"",arrTime:en.arrTime||"",retardMin:en.retardMin||0,absMotif:en.absMotif||"",
+    depStatus:en.depStatus||"",depTime:en.depTime||"",hsMin:en.hsMin||0,nbJobs:en.nbJobs||""};
+  const i=v.snapshot.rows.findIndex(r=>(e.matricule&&r.matricule===e.matricule)||r.nom===empName(e));
+  if(i>=0) v.snapshot.rows[i]=fresh; else if(p.work||en.arrStatus) v.snapshot.rows.push(fresh);
+  trackWrite(sb.from("cb_validations").upsert({date:dk,signer:v.signer||null,signature:v.signature||null,snapshot:v.snapshot,validated_at:v.validated_at||new Date().toISOString()}))
+    .then(({error})=>syncErr("syncSnapshot",error));
+}
+function pushOvr(dk,id){ const o=overrides[dk][id]; trackWrite(sb.from("cb_overrides").upsert({date:dk,emp_id:id,work:!!o.work,arr:o.arr||null,dep:o.dep||null})).then(({error})=>syncErr("pushOvr",error)); }
+function delOvrRow(dk,id){ trackWrite(sb.from("cb_overrides").delete().match({date:dk,emp_id:id})).then(({error})=>syncErr("delOvr",error)); }
+function delRecRow(dk,id){ trackWrite(sb.from("cb_records").delete().match({date:dk,emp_id:id})).then(({error})=>syncErr("delRec",error)); }
+
+/* =========================================================
+   CONGÉS — déclaration + marquage automatique "Absent (Congé)"
+   ========================================================= */
+function pushConge(c){
+  trackWrite(sb.from("cb_conges").upsert({id:c.id,emp_id:c.empId,start_date:c.start,end_date:c.end,motif:c.motif||"conge"})).then(({error})=>{
+    if(error && /motif/.test(error.message||"")){ // colonne pas encore créée : on enregistre sans le motif
+      trackWrite(sb.from("cb_conges").upsert({id:c.id,emp_id:c.empId,start_date:c.start,end_date:c.end})).then(({error:e2})=>syncErr("pushConge",e2));
+      const el=document.getElementById("congErr"); if(el) el.textContent="⚠️ Pour mémoriser le motif, exécute dans Supabase → SQL Editor : alter table public.cb_conges add column if not exists motif text default 'conge';";
+    } else syncErr("pushConge",error);
+  });
+}
+function delCongeRow(id){ trackWrite(sb.from("cb_conges").delete().match({id})).then(({error})=>syncErr("delConge",error)); }
+function congeDays(c){ // jours de travail prévus dans la période (hors dimanche)
+  const out=[]; const start=parseKey(c.start), end=parseKey(c.end); let n=0;
+  for(let d=new Date(start); d<=end && n<400; d.setDate(d.getDate()+1), n++){
+    if(d.getDay()===0) continue;
+    const dk=key(d);
+    if(planned(dk,c.empId).work) out.push(dk);
+  }
+  return out;
+}
+function applyConge(c){ // marque Absent (Congé ou Arrêt maladie) sans écraser un vrai pointage ni une journée validée
+  const motif=c.motif||"conge"; let n=0;
+  congeDays(c).forEach(dk=>{
+    if(dayLocked(dk)) return;
+    const en=records[dk]&&records[dk][c.empId];
+    if(en && en.arrStatus && !(en.arrStatus==="absent"&&(en.absMotif==="conge"||en.absMotif==="maladie"))) return; // déjà pointé autrement
+    if(!records[dk]) records[dk]={};
+    records[dk][c.empId]={arrStatus:"absent",absMotif:motif,arrTime:"",retardMin:0,depStatus:"",depTime:"",hsMin:0,nbJobs:""};
+    pushRec(dk,c.empId); n++;
+  });
+  return n;
+}
+function unapplyConge(c){ // retire uniquement les jours encore marqués Absent (Congé / Arrêt maladie)
+  congeDays(c).forEach(dk=>{
+    if(dayLocked(dk)) return;
+    const en=records[dk]&&records[dk][c.empId];
+    if(en && en.arrStatus==="absent" && (en.absMotif==="conge"||en.absMotif==="maladie")){ delete records[dk][c.empId]; delRecRow(dk,c.empId); }
+  });
+}
+function addConge(){
+  const err=document.getElementById("congErr"); err.textContent="";
+  if(!congesTableOk){ err.textContent="La table « conges » n'existe pas encore dans Supabase — colle le petit script SQL (voir ci-dessous)."; return; }
+  const empId=document.getElementById("congEmp").value, s=document.getElementById("congStart").value, en=document.getElementById("congEnd").value;
+  if(!empId){ err.textContent="Choisis un salarié."; return; }
+  if(!s||!en){ err.textContent="Choisis les deux dates."; return; }
+  if(s>en){ err.textContent="La date de début doit être avant la date de fin."; return; }
+  const motif=document.getElementById("congMotif").value||"conge";
+  const c={id:uid(), empId, start:s, end:en, motif};
+  conges.push(c); pushConge(c);
+  const n=applyConge(c);
+  renderConges();
+  const e=employees.find(x=>x.id===empId);
+  alert(`${motif==="maladie"?"Arrêt maladie":"Congé"} enregistré pour ${e?empName(e):"?"} : ${n} jour(s) marqué(s) « Absent (${absLabel(motif)}) » dans les plannings.`);
+}
+function removeConge(id){
+  const c=conges.find(x=>x.id===id); if(!c) return;
+  const e=employees.find(x=>x.id===c.empId);
+  if(!confirm(`Supprimer ce congé de ${e?empName(e):"?"} ?\nLes jours encore marqués « Absent (Congé) » seront remis à « non pointé ».`)) return;
+  unapplyConge(c);
+  conges=conges.filter(x=>x.id!==id); delCongeRow(id);
+  renderConges();
+}
+function frDateKey(dk){ const d=parseKey(dk); return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short",year:"numeric"}); }
+/* ===================== PAGE « À FAIRE » (centre de tâches) ===================== */
+function gotoDay(dk){ viewDate=parseKey(dk); goPage(1); }
+function gotoWeekSign(wk,id){ repWeekRef=parseKey(wk); goPage(5); setTimeout(()=>openEmpSign(id),80); }
+
+/* --- Notifications push (rappels 8h30 / 19h30) --- */
+const VAPID_PUBLIC="BMhHWkoLsnsWEMrJZ0D6G9B6Qy8GCvXZ0Cnngug95dB6FXmu1MI_L2l7oZvhu8qIwqBdaeuAmkMNQcvkT15BipM";
+function b64ToU8(s){ const p="=".repeat((4-s.length%4)%4); const b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from(b,c=>c.charCodeAt(0)); }
+async function pushStatus(){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)) return "unsupported";
+  if(Notification.permission==="denied") return "denied";
+  try{ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription(); return sub?"on":"off"; }
+  catch(e){ return "off"; }
+}
+async function enablePush(){
+  const msg=document.getElementById("pushMsg");
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=="granted"){ msg.textContent="Autorisation refusée. Active-la dans Réglages iPhone → Notifications → Pointage."; return; }
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToU8(VAPID_PUBLIC)});
+    const j=sub.toJSON();
+    const {error}=await sb.from("cb_push_subs").upsert({endpoint:sub.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth});
+    if(error){ msg.textContent="Erreur d'enregistrement : "+error.message; return; }
+    renderTodo();
+  }catch(e){ msg.textContent="Impossible d'activer : "+(e.message||e)+" (iPhone : l'app doit être ouverte depuis l'icône de l'écran d'accueil, iOS 16.4+)"; }
+}
+async function disablePush(){
+  try{ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+    if(sub){ await sb.from("cb_push_subs").delete().eq("endpoint",sub.endpoint); await sub.unsubscribe(); } }catch(e){}
+  renderTodo();
+}
+async function pushCardHTML(){ return "";
+  const st=await pushStatus();
+  if(st==="unsupported") return `<div class="todo-push off">🔔 Notifications non disponibles sur ce navigateur.<br><span class="es-hint2">Sur iPhone : ajoute l'app à l'écran d'accueil (Safari → Partager → Sur l'écran d'accueil) puis ouvre-la depuis l'icône.</span></div>`;
+  if(st==="denied") return `<div class="todo-push off">🔕 Notifications bloquées — Réglages iPhone → Notifications → Pointage.</div>`;
+  if(st==="on") return `<div class="todo-push on">🔔 Rappels activés sur cet appareil : <b>8 h 30</b> (sauf dimanche) et <b>19 h 30</b>. <button class="vb-link" onclick="disablePush()">Désactiver</button></div>`;
+  return `<div class="todo-push"><b>🔔 Reçois un rappel automatique</b> de tout ce qui reste à faire — à 8 h 30 (sauf dimanche) et 19 h 30.<br>
+    <button class="ov-save" style="margin-top:8px;" onclick="enablePush()">Activer sur cet appareil</button>
+    <div class="form-error" id="pushMsg"></div></div>`;
+}
+function renderTodo(){
+  const cont=document.getElementById("todoList"); if(!cont) return;
+  const items=[];
+  const today=startOfToday(), curWeek=key(mondayOf(today));
+  // 1) Signatures de semaine manquantes (8 dernières semaines passées)
+  for(let w=1; w<=8; w++){
+    const ws=mondayOf(today); ws.setDate(ws.getDate()-7*w);
+    const wk=key(ws); if(wk>=curWeek) continue;
+    const last=new Date(ws); last.setDate(ws.getDate()+5);
+    const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long"});
+    weekParticipants(wk).forEach(e=>{
+      if(!(weekSigs[wk]&&weekSigs[wk][e.id]))
+        items.push({icon:"✍️",cls:"warn",txt:`<b>${escapeHtml(empName(e))}</b> n'a pas signé sa semaine <b>${period}</b>`,go:`gotoWeekSign('${wk}','${e.id}')`});
+    });
+  }
+  // 2) Journées passées incomplètes ou non signées (14 derniers jours)
+  for(let i=1;i<=14;i++){
+    const d=new Date(today); d.setDate(today.getDate()-i);
+    if(d.getDay()===0) continue;
+    const dk=key(d);
+    if(validated[dk]) continue;
+    const all=activesOn(dk).filter(e=>planned(dk,e.id).work || (records[dk]&&records[dk][e.id]&&records[dk][e.id].arrStatus));
+    if(!all.length) continue;
+    const missing=all.filter(e=>!dayDone(records[dk]&&records[dk][e.id]));
+    const label=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+    if(missing.length)
+      items.push({icon:"⏱️",cls:"alert",txt:`<b>${label}</b> : ${missing.length} pointage${missing.length>1?"s":""} manquant${missing.length>1?"s":""} (${missing.slice(0,3).map(e=>escapeHtml(empName(e).split(" ")[0])).join(", ")}${missing.length>3?"…":""})`,go:`gotoDay('${dk}')`});
+    else
+      items.push({icon:"📝",cls:"warn",txt:`<b>${label}</b> : journée complète mais <b>non signée</b>`,go:`gotoDay('${dk}')`});
+  }
+  // 3) Fiches sans téléphone (envoi WhatsApp impossible)
+  actives().filter(e=>!e.tel).forEach(e=>{
+    items.push({icon:"📱",cls:"info",txt:`<b>${escapeHtml(empName(e))}</b> n'a pas de numéro de téléphone (envoi WhatsApp impossible)`,go:"goPage(4)"});
+  });
+  const body = items.length
+    ? `<div class="todo-count">${items.length} chose${items.length>1?"s":""} à faire</div>`+
+      items.map(it=>`<div class="todo-card ${it.cls}" onclick="${it.go}"><span class="todo-ico">${it.icon}</span><span class="todo-txt">${it.txt}</span><span class="todo-arrow">›</span></div>`).join("")
+    : `<div class="empty"><p>🎉 <b>Tout est à jour !</b><br>Aucune tâche en attente.</p></div>`;
+  pushCardHTML().then(card=>{ cont.innerHTML=card+body; });
+}
+
+function renderConges(){
+  const sel=document.getElementById("congEmp");
+  sel.innerHTML=actives().slice().sort((a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true}))
+    .map(e=>`<option value="${e.id}">${escapeHtml((e.matricule?e.matricule+" — ":"")+empName(e))}</option>`).join("");
+  const list=document.getElementById("congList");
+  if(!congesTableOk){
+    list.innerHTML=`<div class="empty"><p>⚠️ La table « conges » n'existe pas encore.<br>Dans Supabase → SQL Editor, colle et exécute :</p>
+      <pre style="text-align:left;background:#f3f4f6;padding:10px;border-radius:8px;font-size:11px;overflow-x:auto;">create table if not exists public.cb_conges (
+  id text primary key,
+  emp_id text not null,
+  start_date date not null,
+  end_date date not null,
+  created_at timestamptz default now()
+);
+alter table public.cb_conges enable row level security;
+create policy "public_all" on public.cb_conges
+  for all using (true) with check (true);
+grant all on public.cb_conges to anon, authenticated;</pre>
+      <p>Puis recharge l'app.</p></div>`;
+    return;
+  }
+  if(!conges.length){ list.innerHTML=`<div class="empty"><p>Aucun congé enregistré pour l'instant.</p></div>`; return; }
+  const today=key(startOfToday());
+  const sorted=conges.slice().sort((a,b)=>b.start.localeCompare(a.start));
+  list.innerHTML=sorted.map(c=>{
+    const e=employees.find(x=>x.id===c.empId);
+    const status=c.end<today?`<span class="badge none">terminé</span>`:(c.start<=today?`<span class="badge green">en cours</span>`:`<span class="badge amber">à venir</span>`);
+    const nd=congeDays(c).length;
+    return `<div class="cong-item">
+      <div class="cong-info"><b>${escapeHtml(e?empName(e):"Salarié supprimé")}</b> <span class="badge ${c.motif==="maladie"?"red":"green"}">${c.motif==="maladie"?"🤒 Maladie":"🏖️ Congé"}</span>
+        <span class="cong-dates">du ${frDateKey(c.start)} au ${frDateKey(c.end)} · ${nd} jour${nd>1?"s":""} travaillé${nd>1?"s":""}</span></div>
+      <div class="cong-actions">${status}<button class="cong-del" onclick="removeConge('${c.id}')" title="Supprimer">🗑</button></div>
+    </div>`;
+  }).join("");
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function defaultTemplate(){ const t={}; for(let d=0;d<7;d++) t[d]={work:false,arr:"09:00",dep:"18:00"}; [1,2,3,4,5].forEach(d=>t[d].work=true); return t; }
+function ensureTemplate(id){ if(!templates[id]) templates[id]=defaultTemplate(); for(let d=0;d<7;d++) if(!templates[id][d]) templates[id][d]={work:false,arr:"09:00",dep:"18:00"}; }
+
+function startOfToday(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function key(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function parseKey(k){ const [y,m,d]=k.split("-").map(Number); return new Date(y,m-1,d); }
+function frDate(d){ return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+function isToday(d){ return key(d)===key(startOfToday()); }
+function toMin(t){ if(!t||t.indexOf(":")<0) return null; const [h,m]=t.split(":").map(Number); return h*60+m; }
+
+function planned(dk,id){
+  const t=templates[id];
+  if(t && t.since && key(mondayOf(parseKey(dk)))<t.since) return {work:false,arr:"",dep:""}; // avant l'arrivée du salarié
+  if(t && t.until && dk>t.until) return {work:false,arr:"",dep:""}; // après la sortie des effectifs
+  const ov=overrides[dk] && overrides[dk][id]; if(ov) return ov;
+  const wd=parseKey(dk).getDay();
+  return t ? t[wd] : {work:false,arr:"",dep:""};
+}
+// un salarié n'a pas de planning avant la semaine de son arrivée
+function empSince(id){ const t=templates[id]; return (t&&t.since)||null; }
+function bornBy(e,dk){ const s=empSince(e.id); return !s || key(mondayOf(parseKey(dk)))>=s; }
+function activesOn(dk){ return actives().filter(e=>bornBy(e,dk)); }
+function recEntry(dk,id){
+  if(!records[dk]) records[dk]={};
+  if(!records[dk][id]) records[dk][id]={arrStatus:"",arrTime:"",retardMin:0,absMotif:"",depStatus:"",depTime:"",hsMin:0,nbJobs:""};
+  return records[dk][id];
+}
+
+function changeDay(delta){ viewDate.setDate(viewDate.getDate()+delta); renderHome(); }
+function goToday(){ viewDate=startOfToday(); renderHome(); }
+function dayDone(en){
+  if(!en) return false;
+  if(en.arrStatus==="absent") return !!en.absMotif; // absent réglé une fois le motif validé
+  if(!en.arrStatus) return false;                 // pas encore arrivé
+  if(en.depStatus==="parti"||en.depStatus==="avance") return true;
+  if(en.depStatus==="heuresup") return (en.hsMin||0)>0;   // validé après OK
+  return false;                                    // arrivé mais sortie pas encore pointée
+}
+
+function renderHome(){
+  const dk=key(viewDate);
+  document.getElementById("bigDate").textContent=frDate(viewDate);
+  document.getElementById("todayBtn").style.display=isToday(viewDate)?"none":"inline-block";
+  const list=document.getElementById("list");
+  const isVal=!!validated[dk];
+  list.classList.toggle("locked", isVal);
+  if(viewDate.getDay()===0){          // dimanche : entreprise fermée, aucun pointage possible
+    list.classList.remove("locked");
+    list.innerHTML=`<div class="empty"><p>🚫 <b>Dimanche — entreprise fermée.</b><br>Aucun pointage le dimanche.</p></div>`; return;
+  }
+  if(actives().length===0){
+    list.classList.remove("locked");
+    list.innerHTML=`<div class="empty"><p>Aucun salarié actif pour l'instant.<br>Ajoute ton équipe pour commencer.</p>
+      <button class="btn-primary" onclick="goPage(4)">＋ Ajouter les salariés</button></div>`; return;
+  }
+  const all=activesOn(dk);
+  const working=[], repos=[];
+  all.forEach(e=>{ (planned(dk,e.id).work?working:repos).push(e); });
+  let banner="";
+  if(isVal){
+    const v=validated[dk];
+    banner=`<div class="valid-banner done">✓ Journée validée${v.signer?` par <b>${escapeHtml(v.signer)}</b>`:""} <button class="vb-link" onclick="goPage(5)">Voir le rapport</button></div>`;
+  } else if(all.length>0 && all.every(e=>dayDone(records[dk]&&records[dk][e.id]))){
+    banner=`<div class="valid-banner ready"><div>✅ <b>Journée complète</b> — tout le monde est pointé.</div><button class="vb-btn" onclick="openValidate()">✍️ Signer la journée</button></div>`;
+  }
+  // Bandeau compteurs : prévus / repos / présents pointés / absents pointés
+  const stArr=id=>((records[dk]&&records[dk][id])||{}).arrStatus||"";
+  const nPresent=all.filter(e=>{const s=stArr(e.id); return s==="present"||s==="retard";}).length;
+  const nAbsent=all.filter(e=>stArr(e.id)==="absent").length;
+  const stats=`<div class="day-stats">
+    <div class="ds-group">
+      <div class="ds-title">📋 Théorie</div>
+      <div class="ds-cells">
+        <div class="ds-item"><b>${working.length}</b><span>prévu${working.length>1?"s":""}</span></div>
+        <div class="ds-item ds-gray"><b>${repos.length}</b><span>repos</span></div>
+      </div>
+    </div>
+    <div class="ds-group ds-reel">
+      <div class="ds-title">✅ Réel</div>
+      <div class="ds-cells">
+        <div class="ds-item ds-green"><b>${nPresent}</b><span>présent${nPresent>1?"s":""}</span></div>
+        <div class="ds-item ds-red"><b>${nAbsent}</b><span>absent${nAbsent>1?"s":""}</span></div>
+      </div>
+    </div>
+  </div>`;
+  let html=stats+banner;
+  const byArr=(a,b)=>{ const ta=toMin(planned(dk,a.id).arr), tb=toMin(planned(dk,b.id).arr); return (ta==null?9999:ta)-(tb==null?9999:tb); };
+  const notDone=[], done=[];
+  working.forEach(e=>{ (dayDone(records[dk]&&records[dk][e.id])?done:notDone).push(e); });
+  const reposTodo=[], reposDone=[];
+  repos.forEach(e=>{ (dayDone(records[dk]&&records[dk][e.id])?reposDone:reposTodo).push(e); });
+  notDone.sort(byArr); done.sort(byArr);
+  if(notDone.length) html+=`<div class="section-banner todo">👇 À pointer · par ordre d'arrivée</div>`+notDone.map(e=>card(dk,e,false)).join("");
+  if(reposTodo.length) html+=`<div class="section-banner rest">😴 Repos · à confirmer</div>`+reposTodo.map(e=>card(dk,e,false)).join("");
+  const allDone=done.concat(reposDone);
+  if(allDone.length) html+=`<div class="section-banner done">✓ Journée terminée</div>`+allDone.map(e=>card(dk,e,false)).join("");
+  list.innerHTML=html;
+}
+
+function minLabel(m){ const h=Math.floor(m/60), mm=m%60; if(h===0) return mm+" min"; if(mm===0) return h+(h>1?" heures":" heure"); return h+" h "+mm; }
+const RETARD_OPTS=(()=>{ const a=[]; for(let m=15;m<=300;m+=15) a.push([m,minLabel(m)]); return a; })();
+function retardLabel(min){ const o=RETARD_OPTS.find(x=>x[0]===min); return o?o[1]:minLabel(min); }
+const HSUP_OPTS=[[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 heure"],[75,"1 h 15"],[90,"1 h 30"],[105,"1 h 45"],[120,"2 heures"]];
+function hsupLabel(min){ const o=HSUP_OPTS.find(x=>x[0]===min); return o?o[1]:(min+" min"); }
+const ABS_OPTS=[["repos","Repos"],["conge","Congé"],["maladie","Arrêt maladie"],["formation","École (formation)"],["ferie","Jour férié (payé)"],["injustifiee","Absence injustifiée"]];
+function absLabel(v){ const o=ABS_OPTS.find(x=>x[0]===v); return o?o[1]:""; }
+
+function cardInner(dk,e){
+  const p=planned(dk,e.id), en=recEntry(dk,e.id);
+  let arrFoot="";
+  if(en.arrStatus==="present"){
+    arrFoot=`<div class="slot-foot ok">✓ Pointé à ${en.arrTime||p.arr||"—"}</div>`;
+  } else if(en.arrStatus==="retard"){
+    arrFoot=`<div class="slot-foot retard-pick">
+        <label>Retard de</label>
+        <select id="retSel-${e.id}">
+          ${RETARD_OPTS.map(([v,l])=>`<option value="${v}" ${(en.retardMin||15)===v?"selected":""}>${l}</option>`).join("")}
+        </select>
+        <button class="ret-ok" onclick="okRetard('${e.id}')">OK</button>
+        ${en.retardMin>0?`<span class="ret-done">✓ ${retardLabel(en.retardMin)}${en.arrTime?` — arrivé ${en.arrTime}`:""}</span>`:""}
+      </div>`;
+  } else if(en.arrStatus==="absent"){
+    arrFoot=`<div class="slot-foot retard-pick">
+        <label>Motif</label>
+        <select id="absSel-${e.id}">
+          ${ABS_OPTS.map(([v,l])=>`<option value="${v}" ${(en.absMotif||(p.work?"conge":"repos"))===v?"selected":""}>${l}</option>`).join("")}
+        </select>
+        <button class="ret-ok" onclick="okAbsent('${e.id}')">OK</button>
+        ${en.absMotif?`<span class="ret-done">✓ ${absLabel(en.absMotif)}</span>`:""}
+      </div>`;
+  }
+  const arrBlock=`
+    <div class="slot">
+      <div class="slot-head"><span class="lbl">Arrivée</span><span class="plan plan-edit ${p.arr?"":"none"}" onclick="openSchedule('${e.id}','${dk}')" title="Modifier l'horaire d'arrivée (visible aussi dans Plannings semaine)">${p.arr||"—"} ✎</span></div>
+      <div class="qbtns">
+        <button class="${en.arrStatus==="present"?"sel green":""}" onclick="markArr('${e.id}','present',this)">✓ Arrivé</button>
+        <button class="${en.arrStatus==="retard"?"sel amber":""}" onclick="markArr('${e.id}','retard',this)">Retard</button>
+        <button class="${en.arrStatus==="absent"?"sel red":""}" onclick="markArr('${e.id}','absent',this)">Absent</button>
+      </div>
+      ${arrFoot}
+    </div>`;
+  let depFoot="";
+  if(en.depStatus==="parti"){
+    depFoot=`<div class="slot-foot ok">✓ Pointé à ${en.depTime||p.dep||"—"}</div>`;
+  } else if(en.depStatus==="avance"){
+    depFoot=`<div class="slot-foot"><label>Parti à</label><input type="time" value="${en.depTime||p.dep||""}" onchange="setDepTime('${e.id}',this.value)"></div>`;
+  } else if(en.depStatus==="heuresup"){
+    depFoot=`<div class="slot-foot retard-pick">
+        <label>Heure sup.</label>
+        <select id="hsSel-${e.id}">
+          ${HSUP_OPTS.map(([v,l])=>`<option value="${v}" ${(en.hsMin||15)===v?"selected":""}>${l}</option>`).join("")}
+        </select>
+        <button class="ret-ok" onclick="okHeureSup('${e.id}')">OK</button>
+        ${en.hsMin>0?`<span class="ret-done">✓ +${hsupLabel(en.hsMin)}${en.depTime?` — parti ${en.depTime}`:""}</span>`:""}
+      </div>`;
+  }
+  const depBlock = en.arrStatus==="absent" ? "" : `
+    <div class="slot">
+      <div class="slot-head"><span class="lbl">Sortie</span><span class="plan plan-edit ${p.dep?"":"none"}" onclick="openSchedule('${e.id}','${dk}')" title="Modifier l'horaire de sortie (visible aussi dans Plannings semaine)">${p.dep||"—"} ✎</span></div>
+      <div class="qbtns">
+        <button class="${en.depStatus==="parti"?"sel green":""}" onclick="markDep('${e.id}','parti',this)">✓ Parti</button>
+        <button class="${en.depStatus==="avance"?"sel blue":""}" onclick="markDep('${e.id}','avance',this)">Avance</button>
+        <button class="${en.depStatus==="heuresup"?"sel amber":""}" onclick="markDep('${e.id}','heuresup',this)">Heure sup</button>
+      </div>
+      ${depFoot}
+    </div>`;
+  const jobsRow = (e.poste==="technicien" && en.arrStatus!=="absent") ? `
+    <div class="jobs-row">
+      <span class="jobs-lbl">NB JOBS</span>
+      <input type="number" min="0" step="1" inputmode="numeric" value="${en.nbJobs!=null&&en.nbJobs!==""?escapeAttr(String(en.nbJobs)):""}" placeholder="0" onchange="setNbJobs('${e.id}',this.value)">
+    </div>` : "";
+  return `<div class="p-head"><span class="p-name">${escapeHtml(empName(e))}</span>
+      <button class="edit-day" onclick="openSchedule('${e.id}','${dk}')">✎ horaire du jour</button></div>
+    ${arrBlock}${depBlock}${jobsRow}`;
+}
+function card(dk,e,isNow){ return `<div class="person ${isNow?"now":""}">${cardInner(dk,e)}</div>`; }
+
+function markArr(id,status,btn){
+  const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
+  const e=employees.find(x=>x.id===id);
+  const personEl=btn?btn.closest(".person"):null;
+  // re-cliquer le même bouton = annuler
+  if(en.arrStatus===status){ en.arrStatus=""; en.arrTime=""; en.retardMin=0; pushRec(dk,id); renderHome(); return; }
+  en.arrStatus=status;
+  if(status==="present"){ en.arrTime=p.arr||""; en.retardMin=0; }
+  else if(status==="absent"){ en.arrTime=""; en.retardMin=0; en.depStatus=""; en.depTime=""; en.hsMin=0; }
+  else if(status==="retard"){ en.arrTime=en.arrTime||""; } // garde la durée déjà choisie
+  pushRec(dk,id);
+  // l'arrivée ne fait PAS descendre la carte : on rafraîchit juste sur place
+  // (« Absent » affiche un menu déroulant de motif ; descend après OK)
+  if(personEl) personEl.innerHTML=cardInner(dk,e); else renderHome();
+}
+function okAbsent(id){
+  const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
+  const sel=document.getElementById("absSel-"+id);
+  en.absMotif=sel?sel.value:(en.absMotif||(p.work?"conge":"repos"));
+  if(en.arrStatus!=="absent") en.arrStatus="absent";
+  pushRec(dk,id);
+  // motif validé → la journée est réglée → on montre la confirmation puis on descend
+  const e=employees.find(x=>x.id===id), personEl=sel?sel.closest(".person"):null;
+  if(personEl){ personEl.innerHTML=cardInner(dk,e); setTimeout(renderHome,500); } else renderHome();
+}
+function okRetard(id){
+  const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
+  const sel=document.getElementById("retSel-"+id);
+  en.retardMin=sel?(parseInt(sel.value,10)||0):(en.retardMin||0);
+  const pm=toMin(p.arr);
+  if(pm!=null){ const t=pm+en.retardMin; en.arrTime=String(Math.floor(t/60)%24).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); }
+  if(!en.arrStatus) en.arrStatus="retard";
+  pushRec(dk,id);
+  // l'arrivée ne fait pas descendre : mise à jour sur place
+  const e=employees.find(x=>x.id===id), personEl=sel?sel.closest(".person"):null;
+  if(personEl) personEl.innerHTML=cardInner(dk,e); else renderHome();
+}
+function markDep(id,status,btn){
+  const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
+  const e=employees.find(x=>x.id===id);
+  const personEl=btn?btn.closest(".person"):null;
+  // re-cliquer le même bouton = annuler (la carte remonte)
+  if(en.depStatus===status){ en.depStatus=""; en.depTime=""; en.hsMin=0; pushRec(dk,id); renderHome(); return; }
+  en.depStatus=status;
+  if(status==="parti"){ en.depTime=p.dep||""; en.hsMin=0; }
+  else if(status==="avance"){ en.depTime=en.depTime||p.dep||""; en.hsMin=0; }
+  else if(status==="heuresup"){ en.depTime=en.depTime||p.dep||""; } // garde la durée déjà choisie
+  pushRec(dk,id);
+  if(personEl) personEl.innerHTML=cardInner(dk,e); else renderHome();
+  // « Parti »/« Avance » terminent la journée → la carte descend 0,5 s après
+  if(status==="parti"||status==="avance") setTimeout(renderHome,500);
+}
+function okHeureSup(id){
+  const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
+  const sel=document.getElementById("hsSel-"+id);
+  en.hsMin=sel?(parseInt(sel.value,10)||0):(en.hsMin||0);
+  const pm=toMin(p.dep);
+  if(pm!=null){ const t=pm+en.hsMin; en.depTime=String(Math.floor(t/60)%24).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); }
+  if(!en.depStatus) en.depStatus="heuresup";
+  pushRec(dk,id);
+  // l'heure sup termine la journée → on montre la confirmation puis on descend
+  const e=employees.find(x=>x.id===id), personEl=sel?sel.closest(".person"):null;
+  if(personEl){ personEl.innerHTML=cardInner(dk,e); setTimeout(renderHome,500); } else renderHome();
+}
+function setDepTime(id,v){ const dk=key(viewDate); recEntry(dk,id).depTime=v; pushRec(dk,id); }
+function setNbJobs(id,v){ const dk=key(viewDate); recEntry(dk,id).nbJobs=v; pushRec(dk,id); }
+
+/* ----- Page 4 : Salariés (fiches) ----- */
+function empPause(e){ return (e.pause!=null && e.pause!=="") ? e.pause : "45"; }
+function empMetaHTML(e){
+  return `<div class="emp-meta">
+    <span class="mat">🆔 ${e.matricule?escapeHtml(e.matricule):"<i>matricule —</i>"}</span>
+    <span class="poste">🧰 ${POSTE_LABEL[e.poste]||"Finition"}</span>
+    ${e.contrat?`<span>📄 ${escapeHtml(String(e.contrat))} h/sem</span>`:""}
+    <span>🍽 ${escapeHtml(String(empPause(e)))} min</span>
+    ${e.tel?`<span>📞 ${escapeHtml(e.tel)}</span>`:""}
+    ${e.email?`<span>✉️ ${escapeHtml(e.email)}</span>`:""}
+  </div>`;
+}
+function renderResponsables(){
+  const c=document.getElementById("respList"); if(!c) return;
+  if(!responsables.length){ c.innerHTML=`<p class="resp-hint">Aucun responsable pour l'instant. Ajoute-en ci-dessous.</p>`; return; }
+  c.innerHTML=responsables.map(r=>`<div class="resp-row"><span>${escapeHtml(r.name)}</span><button class="del-btn" onclick="delResp('${r.id}')">🗑</button></div>`).join("");
+}
+async function addResp(){
+  const i=document.getElementById("newResp"); const n=i.value.trim(); if(!n) return;
+  const r={id:uid(),name:n};
+  const {error}=await sb.from("cb_responsables").insert({id:r.id,name:n});
+  if(error){ alert("Erreur : "+error.message); return; }
+  responsables.push(r); i.value=""; renderResponsables();
+}
+async function delResp(id){
+  const r=responsables.find(x=>x.id===id);
+  if(!confirm(`Supprimer le responsable ${r?r.name:""} ?`)) return;
+  const {error}=await sb.from("cb_responsables").delete().eq("id",id);
+  if(error){ alert("Erreur : "+error.message); return; }
+  responsables=responsables.filter(x=>x.id!==id); renderResponsables();
+}
+function renderEmployees(){
+  renderResponsables();
+  const c=document.getElementById("empCards");
+  const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const q=norm((document.getElementById("empSearch")?.value||"").trim());
+  const match=e=>!q || norm(empName(e)).includes(q) || norm(e.matricule||"").includes(q);
+  const byMat=(a,b)=>{ const ma=(a.matricule||"").trim(), mb=(b.matricule||"").trim();
+    if(!ma && !mb) return empName(a).localeCompare(empName(b),"fr");
+    if(!ma) return 1; if(!mb) return -1;   // sans matricule à la fin
+    return ma.localeCompare(mb,"fr",{numeric:true,sensitivity:"base"}); };
+  const act=employees.filter(e=>!e.archived && match(e)).sort(byMat), arch=employees.filter(e=>e.archived && match(e)).sort(byMat);
+  let html="";
+  if(act.length===0 && !q){ html+=`<p class="hint">Aucun salarié actif. Touche « Ajouter un salarié » ci-dessous.</p>`; }
+  else html+=act.map(e=>`
+    <div class="emp-card">
+      <div class="emp-main" onclick="openEmpDetail('${e.id}')"><div class="emp-nom">${escapeHtml(empName(e))} <span class="chev">›</span></div>${empMetaHTML(e)}</div>
+      <div class="emp-actions">
+        <button class="hours-btn" onclick="openTemplate('${e.id}')" title="Horaires">🕗</button>
+        <button class="edit-emp" onclick="openEmpForm('${e.id}')" title="Modifier">✎</button>
+        <button class="arch-btn" onclick="archiveEmp('${e.id}')" title="Mettre en ancien salarié">📦</button>
+      </div>
+    </div>`).join("");
+  if(arch.length){
+    html+=`<div class="section-title anc">Anciens salariés <span class="anc-note">(historique conservé)</span></div>`;
+    html+=arch.map(e=>`
+      <div class="emp-card archived">
+        <div class="emp-main" onclick="openEmpDetail('${e.id}')"><div class="emp-nom">${escapeHtml(empName(e))} <span class="chev">›</span></div>${empMetaHTML(e)}${templates[e.id]&&templates[e.id].until?`<div class="emp-until">🚪 Sorti des effectifs le ${frDateKey(templates[e.id].until)}</div>`:""}</div>
+        <div class="emp-actions">
+          <button class="edit-emp" onclick="openEmpForm('${e.id}')" title="Modifier">✎</button>
+          <button class="restore-btn" onclick="restoreEmp('${e.id}')" title="Réactiver">↩︎</button>
+        </div>
+      </div>`).join("");
+  }
+  if(q && act.length===0 && arch.length===0) html=`<p class="hint">Aucun résultat pour « ${escapeHtml(q)} ».</p>`;
+  c.innerHTML=html;
+}
+let empEditId=null;
+function openEmpForm(id){
+  empEditId=id;
+  const e=id?employees.find(x=>x.id===id):null;
+  document.getElementById("empModalTitle").textContent=e?"Modifier le salarié":"Nouveau salarié";
+  document.getElementById("fPrenom").value=e?(e.prenom||""):"";
+  document.getElementById("fNom").value=e?(e.nom||""):"";
+  document.getElementById("fTel").value=e?(e.tel||""):"";
+  document.getElementById("fEmail").value=e?(e.email||""):"";
+  document.getElementById("fMat").value=e?(e.matricule||""):"";
+  document.getElementById("fPoste").value=e?(e.poste||"finition"):"finition";
+  document.getElementById("fContrat").value=e?(e.contrat||""):"";
+  document.getElementById("fPause").value=e?(e.pause!=null&&e.pause!==""?e.pause:"45"):"45";
+  document.getElementById("empError").textContent="";
+  document.getElementById("empOverlay").classList.add("show");
+  document.getElementById("empModal").classList.add("show");
+}
+function closeEmpForm(){ document.getElementById("empOverlay").classList.remove("show"); document.getElementById("empModal").classList.remove("show"); }
+function saveEmpForm(){
+  const prenom=document.getElementById("fPrenom").value.trim();
+  const nom=document.getElementById("fNom").value.trim();
+  const tel=document.getElementById("fTel").value.trim();
+  const email=document.getElementById("fEmail").value.trim();
+  const matricule=document.getElementById("fMat").value.trim();
+  const poste=document.getElementById("fPoste").value;
+  const contrat=document.getElementById("fContrat").value.trim();
+  const pause=document.getElementById("fPause").value.trim()||"45";
+  const setErr=m=>{ document.getElementById("empError").textContent=m; };
+  setErr("");
+  if(!matricule){ setErr("Le numéro de matricule est obligatoire."); return; }
+  if(!prenom && !nom){ setErr("Indique au moins un prénom ou un nom."); return; }
+  // matricule unique (parmi tous les salariés, actifs ou anciens)
+  const dup=employees.some(x=>x.id!==empEditId && (x.matricule||"").trim().toLowerCase()===matricule.toLowerCase());
+  if(dup){ setErr(`Le matricule « ${matricule} » est déjà utilisé par un autre salarié.`); return; }
+  let savedId=empEditId;
+  if(empEditId){ const e=employees.find(x=>x.id===empEditId); if(e){ e.prenom=prenom; e.nom=nom; e.tel=tel; e.email=email; e.matricule=matricule; e.poste=poste; e.contrat=contrat; e.pause=pause; delete e.name; } }
+  else { const e={id:uid(),prenom,nom,tel,email,matricule,poste,contrat,pause,archived:false}; employees.push(e); ensureTemplate(e.id); templates[e.id].since=key(mondayOf(startOfToday())); /* présent à partir de la semaine en cours, jamais sur les semaines passées */ savedId=e.id; }
+  pushEmp(savedId); closeEmpForm(); renderEmployees();
+  if(document.getElementById("empDetail").classList.contains("show")) renderEmpDetail();
+}
+/* archivage (jamais de suppression : l'historique est conservé) */
+let archPendingId=null;
+function archiveEmp(id){
+  const e=employees.find(x=>x.id===id); if(!e) return;
+  archPendingId=id;
+  document.getElementById("archName").textContent=empName(e);
+  document.getElementById("archDate").value=key(startOfToday());
+  document.getElementById("archOverlay").classList.add("show");
+  document.getElementById("archModal").classList.add("show");
+}
+function closeArchive(){ archPendingId=null; document.getElementById("archOverlay").classList.remove("show"); document.getElementById("archModal").classList.remove("show"); }
+function confirmArchive(){
+  const e=employees.find(x=>x.id===archPendingId); if(!e){ closeArchive(); return; }
+  const d=document.getElementById("archDate").value;
+  if(!d){ alert("Choisis la date de sortie."); return; }
+  e.archived=true;
+  ensureTemplate(e.id); templates[e.id].until=d; // plus de planning après cette date (historique conservé)
+  pushEmp(e.id); closeArchive(); renderEmployees();
+}
+function restoreEmp(id){ const e=employees.find(x=>x.id===id); if(e){ e.archived=false; if(templates[id]) delete templates[id].until; pushEmp(id); renderEmployees(); } }
+
+/* ----- Fiche salarié plein écran + documents ----- */
+let edDetailId=null;
+function openEmpDetail(id){ edDetailId=id; renderEmpDetail(); document.getElementById("empDetail").classList.add("show"); window.scrollTo(0,0); }
+function closeEmpDetail(){ document.getElementById("empDetail").classList.remove("show"); renderEmployees(); }
+function renderEmpDetail(){
+  const e=employees.find(x=>x.id===edDetailId); if(!e) return;
+  document.getElementById("edTitle").textContent=empName(e);
+  const row=(lbl,val)=>`<div class="ed-row"><span>${lbl}</span><b>${val}</b></div>`;
+  document.getElementById("edBody").innerHTML=`
+    <div class="ed-card">
+      <div class="ed-name">${escapeHtml(empName(e))} ${e.archived?'<span class="ed-arch">ancien salarié</span>':''}</div>
+      <div class="ed-rows">
+        ${row("Matricule", e.matricule?escapeHtml(e.matricule):"—")}
+        ${row("Poste", POSTE_LABEL[e.poste]||"Finition")}
+        ${row("Contrat", e.contrat?escapeHtml(String(e.contrat))+" h/sem":"—")}
+        ${row("Pause midi", escapeHtml(String(empPause(e)))+" min")}
+        ${row("Téléphone", e.tel?escapeHtml(e.tel):"—")}
+        ${row("Email", e.email?escapeHtml(e.email):"—")}
+      </div>
+      <div class="ed-fiche-actions">
+        <button class="hours-btn" onclick="openTemplate('${e.id}')">🕗 Horaires</button>
+        <button class="edit-emp" onclick="openEmpForm('${e.id}')">✎ Modifier la fiche</button>
+      </div>
+    </div>
+    <div class="ed-docs-head">Documents <span class="anc-note">(contrat, carte d'identité, etc.)</span></div>
+    <label class="btn-add-doc">＋ Ajouter un document
+      <input type="file" id="edFile" accept="image/*,application/pdf,.doc,.docx" multiple style="display:none" onchange="onAddDoc(this)">
+    </label>
+    <div id="edDocs"><p class="hint">Chargement…</p></div>
+    <p class="hint">Les documents sont enregistrés sur ce téléphone. Garde aussi les originaux ailleurs par sécurité.</p>`;
+  loadDocsList();
+}
+async function loadDocsList(){
+  const docs=await getDocs(edDetailId);
+  const c=document.getElementById("edDocs"); if(!c) return;
+  if(!docs.length){ c.innerHTML=`<p class="hint">Aucun document pour l'instant.</p>`; return; }
+  c.innerHTML=docs.slice().reverse().map(d=>`
+    <div class="doc-row">
+      <span class="doc-ic">${(d.type||"").includes("pdf")?"📄":((d.type||"").startsWith("image")?"🖼️":"📎")}</span>
+      <span class="doc-name" onclick="openDoc('${d.id}')">${escapeHtml(d.name)}<small>${fmtSize(d.size)}</small></span>
+      <button class="del-btn" onclick="removeDoc('${d.id}')">🗑</button>
+    </div>`).join("");
+}
+function fmtSize(b){ b=b||0; if(b<1024) return b+" o"; if(b<1048576) return Math.round(b/1024)+" Ko"; return (b/1048576).toFixed(1)+" Mo"; }
+async function onAddDoc(input){
+  const files=[...(input.files||[])]; if(!files.length) return;
+  for(const f of files){ await addDoc(edDetailId,{id:uid(),name:f.name,type:f.type,size:f.size,blob:f,addedAt:Date.now()}); }
+  input.value=""; loadDocsList();
+}
+async function openDoc(docId){
+  const docs=await getDocs(edDetailId); const d=docs.find(x=>x.id===docId); if(!d||!d.blob) return;
+  const url=URL.createObjectURL(d.blob); window.open(url,"_blank"); setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function removeDoc(docId){ if(!confirm("Supprimer ce document ?")) return; await delDoc(edDetailId,docId); loadDocsList(); }
+
+/* IndexedDB : documents par salarié (clé = id du salarié, valeur = liste de docs) */
+let _db=null;
+function idb(){ return new Promise((res,rej)=>{ if(_db) return res(_db); const r=indexedDB.open("cbDocs",1); r.onupgradeneeded=()=>{ if(!r.result.objectStoreNames.contains("empDocs")) r.result.createObjectStore("empDocs"); }; r.onsuccess=()=>{_db=r.result;res(_db);}; r.onerror=()=>rej(r.error); }); }
+function getDocs(empId){ return idb().then(db=>new Promise(res=>{ const rq=db.transaction("empDocs","readonly").objectStore("empDocs").get(empId); rq.onsuccess=()=>res(rq.result||[]); rq.onerror=()=>res([]); })); }
+function setDocs(empId,docs){ return idb().then(db=>new Promise((res,rej)=>{ const t=db.transaction("empDocs","readwrite"); t.objectStore("empDocs").put(docs,empId); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); })); }
+async function addDoc(empId,doc){ const docs=await getDocs(empId); docs.push(doc); await setDocs(empId,docs); }
+async function delDoc(empId,docId){ let docs=await getDocs(empId); docs=docs.filter(d=>d.id!==docId); await setDocs(empId,docs); }
+
+function openTemplate(id){ currentEmp=id; ensureTemplate(id); renderTemplate(); document.getElementById("template").classList.add("show"); window.scrollTo(0,0); }
+function closeTemplate(){ document.getElementById("template").classList.remove("show"); if(currentPage===4) renderEmployees(); else if(currentPage===3) renderBase(); else if(currentPage===2) renderWeek(); else renderHome(); }
+function renderTemplate(){
+  const e=employees.find(x=>x.id===currentEmp); if(!e) return;
+  document.getElementById("tplTitle").textContent="Horaires — "+empName(e);
+  const t=templates[currentEmp];
+  document.getElementById("tplDays").innerHTML=ORDRE.map(d=>{
+    const day=t[d];
+    return `<div class="tpl-day ${day.work?"":"off"}">
+      <label class="sw"><input type="checkbox" ${day.work?"checked":""} onchange="setTplWork(${d},this.checked)"><span class="slider"></span></label>
+      <span class="dname">${JOURS_C[d]}</span>
+      ${day.work?`<span class="times">
+          <input type="time" value="${day.arr||""}" oninput="tplLive(${d},'arr',this.value)" onchange="setTplArr(${d},this.value)">
+          <span class="arrow">→</span>
+          <input type="time" value="${day.dep||""}" oninput="tplLive(${d},'dep',this.value)" onchange="setTplDep(${d},this.value)">
+        </span>`:`<span class="reposlbl">repos</span>`}
+    </div>`;
+  }).join("");
+  renderTplTotal();
+}
+/* Compteur en direct : heures travaillées de la semaine type + heures sup vs contrat */
+function renderTplTotal(){
+  const box=document.getElementById("tplTotal"); if(!box) return;
+  const e=employees.find(x=>x.id===currentEmp); if(!e){ box.innerHTML=""; return; }
+  const t=templates[currentEmp], pause=parseInt(empPause(e),10)||0;
+  let total=0, nbDays=0, incomplete=0;
+  ORDRE.forEach(d=>{
+    const day=t[d]; if(!day||!day.work) return;
+    const a=toMin(day.arr), b=toMin(day.dep);
+    if(a==null||b==null||b<=a){ incomplete++; return; }
+    total+=Math.max(0,(b-a)-pause); nbDays++;
+  });
+  const s=weekSplit(e,total);
+  let rows=`<div class="tt-row"><span>⏱️ Heures travaillées / semaine</span><b>${fmtH(total)}</b></div>
+    <div class="tt-sub">${nbDays} jour${nbDays>1?"s":""} travaillé${nbDays>1?"s":""} − ${pause} min de pause/jour${incomplete?` · ⚠️ ${incomplete} jour(s) sans horaire complet`:""}</div>`;
+  if(s.hasContract){
+    const ch=String(e.contrat).replace(".",",");
+    rows+=`<div class="tt-row"><span>📄 Contrat</span><b>${ch} h</b></div>
+      <div class="tt-row ${s.sup>0?"tt-sup":"tt-zero"}"><span>💪 Heures supplémentaires</span><b>${s.sup>0?"+ "+fmtH(s.sup):"aucune"}</b></div>`;
+  } else {
+    rows+=`<div class="tt-sub">Renseigne le contrat (ex. 35 h) dans la fiche du salarié pour voir les heures sup.</div>`;
+  }
+  box.innerHTML=rows;
+}
+function tplLive(d,k,v){ templates[currentEmp][d][k]=v; renderTplTotal(); } // aperçu instantané (sans écriture en base)
+function setTplWork(d,on){ templates[currentEmp][d].work=on; pushEmp(currentEmp); renderTemplate(); }
+function setTplArr(d,v){ templates[currentEmp][d].arr=v; pushEmp(currentEmp); renderTplTotal(); }
+function setTplDep(d,v){ templates[currentEmp][d].dep=v; pushEmp(currentEmp); renderTplTotal(); }
+function applyPreset(days){ const a=document.getElementById("presetArr").value,b=document.getElementById("presetDep").value; days.forEach(d=>{ templates[currentEmp][d]={work:true,arr:a,dep:b}; }); pushEmp(currentEmp); renderTemplate(); }
+
+/* ----- Menu modal : éditer un horaire (jour précis OU habituel) ----- */
+let schedMode="date", schedEmp=null, schedDate=null, schedWeekday=null;
+const JOURS_FULL=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+function schedCardHTML(work,arr,dep){
+  return `
+    <div class="line"><span>Travaille ce jour</span>
+      <label class="sw"><input type="checkbox" id="schedWork" ${work?"checked":""} onchange="schedToggle(this.checked)"><span class="slider"></span></label></div>
+    <div class="line" id="schedTimes" style="${work?"":"opacity:.35;pointer-events:none;"}">
+      <span>Horaire</span><span><input type="time" id="schedArr" value="${arr}"> → <input type="time" id="schedDep" value="${dep}"></span>
+    </div>`;
+}
+function showModal(){ document.getElementById("modalOverlay").classList.add("show"); document.getElementById("scheduleModal").classList.add("show"); }
+function openSchedule(id,dk){
+  schedMode="date"; schedEmp=id; schedDate=dk;
+  const e=employees.find(x=>x.id===id), p=planned(dk,id);
+  document.getElementById("schedTitle").textContent="Horaire de ce jour";
+  document.getElementById("schedSub").innerHTML=`<b>${escapeHtml(empName(e))}</b> — ${frDate(parseKey(dk))}`;
+  document.getElementById("schedCard").innerHTML=schedCardHTML(p.work, p.arr||"09:00", p.dep||"18:00");
+  document.getElementById("schedReset").style.display="";
+  document.getElementById("schedNote").textContent="Ne change que ce jour précis. La semaine de référence n'est pas modifiée.";
+  showModal();
+}
+function openBase(id,wd){
+  schedMode="base"; schedEmp=id; schedWeekday=wd; ensureTemplate(id);
+  const e=employees.find(x=>x.id===id), day=templates[id][wd];
+  document.getElementById("schedTitle").textContent="Horaire habituel";
+  document.getElementById("schedSub").innerHTML=`<b>${escapeHtml(empName(e))}</b> — tous les ${JOURS_FULL[wd]}s`;
+  document.getElementById("schedCard").innerHTML=schedCardHTML(day.work, day.arr||"09:00", day.dep||"18:00");
+  document.getElementById("schedReset").style.display="none";
+  document.getElementById("schedNote").textContent="S'applique automatiquement à toutes les semaines à venir.";
+  showModal();
+}
+function schedToggle(on){ document.getElementById("schedTimes").style.cssText=on?"":"opacity:.35;pointer-events:none;"; }
+function closeSchedule(){ document.getElementById("modalOverlay").classList.remove("show"); document.getElementById("scheduleModal").classList.remove("show"); }
+function afterSchedule(){ closeSchedule(); if(currentPage===2) renderWeek(); else if(currentPage===3) renderBase(); else renderHome(); }
+function saveSchedule(){
+  const work=document.getElementById("schedWork").checked;
+  const arr=document.getElementById("schedArr").value, dep=document.getElementById("schedDep").value;
+  if(schedMode==="base"){ templates[schedEmp][schedWeekday]={work,arr,dep}; pushEmp(schedEmp); }
+  else { if(!overrides[schedDate]) overrides[schedDate]={}; overrides[schedDate][schedEmp]={work,arr:work?arr:"",dep:work?dep:""}; pushOvr(schedDate,schedEmp); }
+  afterSchedule();
+}
+function clearSchedule(){ if(schedMode!=="date") return; const dk=schedDate; if(overrides[dk]){ delete overrides[dk][schedEmp]; if(!Object.keys(overrides[dk]).length) delete overrides[dk]; } delOvrRow(dk,schedEmp); afterSchedule(); }
+
+/* ----- Page 3 : semaine de référence (la trame qui se répète) ----- */
+function renderBase(){
+  if(actives().length===0){ document.getElementById("baseWrap").innerHTML=`<div class="empty"><p>Ajoute d'abord des salariés dans la page « Salariés ».</p></div>`; return; }
+  let head="<tr><th class='name-col'></th>"+ORDRE.map(wd=>`<th>${JOURS_C[wd]}</th>`).join("")+"</tr>";
+  let body=actives().map(e=>{
+    ensureTemplate(e.id);
+    let row=`<td class="name-col">${escapeHtml(empName(e))}</td>`;
+    row+=ORDRE.map(wd=>{
+      const day=templates[e.id][wd];
+      if(!day.work) return `<td><div class="cell repos" onclick="openBase('${e.id}',${wd})">Repos</div></td>`;
+      return `<td><div class="cell" onclick="openBase('${e.id}',${wd})"><span class="a">${day.arr||"—"}</span><span>${day.dep||"—"}</span></div></td>`;
+    }).join("");
+    return "<tr>"+row+"</tr>";
+  }).join("");
+  document.getElementById("baseWrap").innerHTML=`<table class="wk"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+function applyBulkHours(){
+  const arr=document.getElementById("bulkArr").value, dep=document.getElementById("bulkDep").value;
+  const msg=document.getElementById("bulkMsg");
+  if(!arr||!dep){ msg.textContent="Renseigne l'arrivée et la sortie."; msg.className="bulk-msg err"; return; }
+  if(arr>=dep){ msg.textContent="L'arrivée doit être avant la sortie."; msg.className="bulk-msg err"; return; }
+  const list=actives();
+  if(!list.length){ msg.textContent="Aucun salarié actif."; msg.className="bulk-msg err"; return; }
+  if(!confirm(`Mettre l'horaire ${arr} → ${dep} sur tous les jours travaillés de la semaine de référence, pour les ${list.length} salariés actifs ?`)) return;
+  list.forEach(e=>{ ensureTemplate(e.id); for(let d=0;d<7;d++){ if(templates[e.id][d] && templates[e.id][d].work){ templates[e.id][d].arr=arr; templates[e.id][d].dep=dep; } } pushEmp(e.id); });
+  renderBase();
+  msg.textContent=`✓ Horaire ${arr} → ${dep} appliqué à ${list.length} salarié(s).`; msg.className="bulk-msg ok";
+}
+
+/* ----- Page 2 : plannings de la semaine ----- */
+let weekRef=startOfToday();
+function mondayOf(d){ const x=new Date(d); const wd=x.getDay(); x.setDate(x.getDate()+(wd===0?-6:1-wd)); x.setHours(0,0,0,0); return x; }
+function changeWeek(delta){ weekRef.setDate(weekRef.getDate()+delta*7); renderWeek(); }
+function weekTo(n){ weekRef=startOfToday(); weekRef.setDate(weekRef.getDate()+n*7); renderWeek(); }
+function renderWeek(){
+  const ws=mondayOf(weekRef);
+  const days=[]; for(let i=0;i<6;i++){ const d=new Date(ws); d.setDate(ws.getDate()+i); days.push(d); }  // lundi → samedi
+  const last=days[days.length-1], sameMonth=ws.getMonth()===last.getMonth();
+  const moEl=d=>d.toLocaleDateString("fr-FR",{month:"long"});
+  document.getElementById("weekLabel").textContent="Semaine du "+ws.getDate()+(sameMonth?"":" "+moEl(ws))+" au "+last.getDate()+" "+moEl(last);
+  const tk=key(startOfToday());
+  if(actives().length===0){ document.getElementById("weekWrap").innerHTML=`<div class="empty"><p>Ajoute d'abord des salariés dans la page « Salariés ».</p></div>`; return; }
+  let head="<tr><th class='name-col'></th>"+days.map(d=>`<th class="${key(d)===tk?"today":""}">${JOURS_C[d.getDay()]}<br>${d.getDate()}</th>`).join("")+"</tr>";
+  let body=activesOn(key(ws)).map(e=>{
+    let row=`<td class="name-col">${escapeHtml(empName(e))}</td>`;
+    row+=days.map(d=>{
+      const dk=key(d), p=planned(dk,e.id), ovr=overrides[dk]&&overrides[dk][e.id];
+      // Absences déjà enregistrées (école, congé, maladie) : elles priment sur le planning théorique
+      const en=(records[dk]&&records[dk][e.id])||{};
+      if(en.arrStatus==="absent"&&en.absMotif==="formation") return `<td><div class="cell abs-ec" onclick="openSchedule('${e.id}','${dk}')">🎓<br>École</div></td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="conge") return `<td><div class="cell abs-cg" onclick="openSchedule('${e.id}','${dk}')">🏖️<br>Congé</div></td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="maladie") return `<td><div class="cell abs-cg" onclick="openSchedule('${e.id}','${dk}')">🤒<br>Maladie</div></td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="ferie") return `<td><div class="cell abs-fer" onclick="openSchedule('${e.id}','${dk}')">📅<br>Férié</div></td>`;
+      if(!p.work) return `<td><div class="cell repos ${ovr?"ovr":""}" onclick="openSchedule('${e.id}','${dk}')">Repos</div></td>`;
+      return `<td><div class="cell ${ovr?"ovr":""}" onclick="openSchedule('${e.id}','${dk}')"><span class="a">${p.arr||"—"}</span><span>${p.dep||"—"}</span></div></td>`;
+    }).join("");
+    return "<tr>"+row+"</tr>";
+  }).join("");
+  document.getElementById("weekWrap").innerHTML=`<table class="wk"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+function applyRefToWeek(){
+  const ws=mondayOf(weekRef), list=actives(), msg=document.getElementById("weekResetMsg");
+  if(!list.length){ if(msg){msg.textContent="Aucun salarié actif."; msg.className="bulk-msg err";} return; }
+  const lbl=document.getElementById("weekLabel")?.textContent||"cette semaine";
+  if(!confirm(`Appliquer la semaine de référence à « ${lbl} » ?\n\nLes horaires de la semaine de référence seront copiés sur cette semaine pour les ${list.length} salariés actifs. Ils seront figés pour cette semaine : tu pourras les modifier sans que ça touche la référence, et une modif future de la référence ne changera plus cette semaine.`)) return;
+  // copie (matérialise) les horaires de la référence dans la semaine : photo figée, plus de lien avec la référence
+  for(let i=0;i<6;i++){ const d=new Date(ws); d.setDate(ws.getDate()+i); const dk=key(d), wd=d.getDay();   // lundi → samedi
+    list.forEach(e=>{ ensureTemplate(e.id); const t=templates[e.id][wd]||{work:false,arr:"",dep:""};
+      if(!overrides[dk]) overrides[dk]={};
+      overrides[dk][e.id]={work:!!t.work, arr:t.work?(t.arr||""):"", dep:t.work?(t.dep||""):""};
+      pushOvr(dk,e.id); });
+  }
+  renderWeek();
+  if(msg){ msg.textContent=`✓ Semaine de référence copiée sur cette semaine. Tu peux maintenant modifier ces horaires librement.`; msg.className="bulk-msg ok"; }
+}
+
+function renderHistory(){
+  const keys=Object.keys(records).sort().reverse();
+  const c=document.getElementById("histList"), hint=document.getElementById("histHint");
+  const real=keys.filter(k=>Object.values(records[k]).some(en=>en.arrStatus||en.depStatus));
+  if(real.length===0){ c.innerHTML=""; hint.textContent="Aucune journée pointée pour l'instant."; return; }
+  hint.textContent="Touche une journée pour voir le détail.";
+  c.innerHTML=real.map(k=>{
+    let nP=0,nR=0,nA=0;
+    Object.values(records[k]).forEach(en=>{ if(en.arrStatus==="present")nP++; else if(en.arrStatus==="retard")nR++; else if(en.arrStatus==="absent")nA++; });
+    return `<div class="hist-day" onclick="showDetail('${k}')"><div>
+      <div class="d">${frDate(parseKey(k))}</div>
+      <div class="mini"><span class="chip g">✓ ${nP}</span><span class="chip am">⏱ ${nR}</span><span class="chip r">✕ ${nA}</span></div>
+      </div><div style="color:var(--muted);font-size:22px;">›</div></div>`;
+  }).join("");
+}
+function showDetail(k){
+  document.getElementById("detailTitle").textContent=frDate(parseKey(k));
+  const day=records[k]||{};
+  const pointed=employees.filter(e=>{ const en=day[e.id]; return en&&(en.arrStatus||en.depStatus); });
+  document.getElementById("detailBody").innerHTML=`<div class="detail-head">Pointages de la journée</div>`+pointed.map(e=>{
+    const en=day[e.id]||{arrStatus:"",depStatus:"",arrTime:"",depTime:""};
+    const arrExtra=en.arrStatus==="absent"?(en.absMotif?" — "+absLabel(en.absMotif):""):(en.arrTime?" "+en.arrTime:"");
+    const aB=en.arrStatus?`<span class="badge ${ARR_COLOR[en.arrStatus]}">${ARR_LABEL[en.arrStatus]}${arrExtra}</span>`:`<span class="badge none">—</span>`;
+    const dB=(en.arrStatus==="absent")?"":(en.depStatus?`<span class="badge ${DEP_COLOR[en.depStatus]}">${DEP_LABEL[en.depStatus]}${en.depTime?" "+en.depTime:""}</span>`:`<span class="badge none">—</span>`);
+    return `<div class="detail-row"><span class="dn">${escapeHtml(empName(e))}</span><span class="detail-vals">${aB}${dB}</span></div>`;
+  }).join("");
+  switchScreen("detail");
+}
+function exportCSV(){
+  const keys=Object.keys(records).sort().filter(k=>Object.values(records[k]).some(en=>en.arrStatus||en.depStatus));
+  if(keys.length===0){ alert("Rien à exporter pour l'instant."); return; }
+  let rows=[["Date","Salarié","Arrivée prévue","Arrivée réelle","Statut arrivée","Sortie prévue","Sortie réelle","Statut sortie"]];
+  keys.forEach(k=>{ employees.forEach(e=>{ const en=records[k][e.id]; if(!en||(!en.arrStatus&&!en.depStatus)) return; const p=planned(k,e.id);
+    rows.push([k,empName(e),p.arr||"",en.arrTime||"",en.arrStatus?(ARR_LABEL[en.arrStatus]+(en.arrStatus==="absent"&&en.absMotif?" ("+absLabel(en.absMotif)+")":"")):"",p.dep||"",en.depTime||"",en.depStatus?DEP_LABEL[en.depStatus]:""]); }); });
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  const blob=new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8;"}); const url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="pointage_"+key(startOfToday())+".csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function switchScreen(id){
+  ["home","history","detail"].forEach(s=>document.getElementById(s).classList.toggle("show",s===id));
+  document.getElementById("home").classList.toggle("hide",id!=="home");
+  window.scrollTo(0,0);
+}
+function showHome(){ renderHome(); switchScreen("home"); }
+function showHistory(){ renderHistory(); switchScreen("history"); }
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s){ return escapeHtml(s); }
+function empName(e){ const n=`${e.prenom||""} ${e.nom||""}`.trim(); return n||e.name||"Sans nom"; }
+function actives(){ return employees.filter(e=>!e.archived); }
+
+/* =========================================================
+   CONNEXION (Supabase Auth) + DÉMARRAGE
+   ========================================================= */
+async function boot(){
+  try{ if(localStorage.getItem("cb_pin_ok")!=="1"){
+    for(;;){ const v=prompt("Code d'accès CB ASSURANCE :"); if(v==="6969"){ localStorage.setItem("cb_pin_ok","1"); break; } alert("Code incorrect."); }
+  } }catch(e){}
+  // Accès direct par l'URL : plus d'écran de connexion.
+  try{ await enterApp(); }
+  catch(e){ console.error("boot",e); }
+}
+function showLogin(){ /* connexion supprimée : accès direct */ }
+let _entered=false;
+async function enterApp(){
+  if(_entered) return; _entered=true;
+  const lg=document.getElementById("login"); if(lg) lg.classList.remove("show");
+  const lo=document.getElementById("logoutBtn"); if(lo) lo.style.display="none";
+  // Service worker (notifications push) + lien direct depuis une notification
+  /* pas de notifications sur cette version */
+  const goto=new URLSearchParams(location.search).get("goto");
+  const target=goto==="afaire"?6:(currentPage||1);
+  // Démarrage instantané : affiche le cache local, puis synchronise en arrière-plan
+  if(applyCache()){
+    goPage(target);
+    resync("boot");
+  } else {
+    await loadAll(); saveCache();
+    maybeOfferImport();
+    goPage(target);
+  }
+  // L'app revient au premier plan (iPhone) → on resynchronise systématiquement
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") resync("retour"); });
+  window.addEventListener("online",()=>resync("réseau"));
+}
+let _syncing=false, _lastSync=0;
+async function resync(why){
+  if(_syncing || Date.now()-_lastSync<4000) return; // anti-rafale
+  _syncing=true;
+  for(let tent=1; tent<=3; tent++){
+    try{
+      await loadAll(); _lastSync=Date.now(); saveCache(); checkNewVersion();
+      goPage(currentPage||1);               // ré-affiche la page courante avec les données fraîches
+      const w=document.getElementById("syncWarn"); if(w) w.classList.remove("show");
+      _syncing=false; return;
+    }catch(e){ console.error("resync("+why+") tentative "+tent, e); await new Promise(r=>setTimeout(r,1500*tent)); }
+  }
+  _syncing=false;
+  const w=document.getElementById("syncWarn"); if(w) w.classList.add("show"); // avertir : données locales possiblement périmées
+}
+function saveCache(){
+  try{ localStorage.setItem("cb_cache_v1", JSON.stringify({employees,templates,overrides,records,validated,weekSigs,responsables,conges})); }catch(e){}
+}
+function applyCache(){
+  try{
+    const c=JSON.parse(localStorage.getItem("cb_cache_v1")||"null");
+    if(!c||!Array.isArray(c.employees)||!c.employees.length) return false;
+    employees=c.employees; templates=c.templates||{}; overrides=c.overrides||{}; records=c.records||{};
+    validated=c.validated||{}; weekSigs=c.weekSigs||{}; responsables=c.responsables||[]; conges=c.conges||[];
+    return true;
+  }catch(e){ return false; }
+}
+async function doLogin(){
+  const email=document.getElementById("loginEmail").value.trim();
+  const pwd=document.getElementById("loginPwd").value;
+  const errEl=document.getElementById("loginErr"); errEl.textContent="";
+  const btn=document.getElementById("loginBtn"); btn.disabled=true; const old=btn.textContent; btn.textContent="Connexion…";
+  const {error}=await sb.auth.signInWithPassword({email,password:pwd});
+  btn.disabled=false; btn.textContent=old;
+  if(error){ errEl.textContent = /confirm/i.test(error.message)?"Compte non confirmé (coche « Auto Confirm » dans Supabase).":"Email ou mot de passe incorrect."; }
+}
+async function doLogout(){ await sb.auth.signOut(); location.reload(); }
+
+/* ---- Import unique des données locales (de cet appareil) vers le cloud ---- */
+function maybeOfferImport(){
+  const banner=document.getElementById("importBanner"); if(!banner) return;
+  const localEmp=JSON.parse(localStorage.getItem("cb_employees")||"null");
+  const hasLocal=Array.isArray(localEmp)&&localEmp.length>0;
+  banner.style.display=(employees.length===0 && hasLocal)?"flex":"none";
+}
+async function importLocal(){
+  const oldEmp=JSON.parse(localStorage.getItem("cb_employees")||"null");
+  if(!oldEmp||!oldEmp.length){ alert("Aucune donnée locale à importer sur cet appareil."); return; }
+  if(!confirm(`Importer ${oldEmp.length} salarié(s) de cet appareil vers la base en ligne ?`)) return;
+  const oldTpl=JSON.parse(localStorage.getItem("cb_templates")||"{}");
+  const oldOvr=JSON.parse(localStorage.getItem("cb_overrides")||"{}");
+  const oldRec=JSON.parse(localStorage.getItem("cb_records")||"{}");
+  const empRows=oldEmp.map(e=>({id:e.id,prenom:e.prenom||null,nom:e.nom||null,tel:e.tel||null,email:e.email||null,matricule:e.matricule||null,poste:e.poste||null,contrat:e.contrat||null,pause:(e.pause!=null?String(e.pause):null),archived:!!e.archived,template:oldTpl[e.id]||defaultTemplate()}));
+  let r=await sb.from("cb_employees").upsert(empRows); if(r.error){ alert("Erreur import salariés : "+r.error.message); return; }
+  const ovrRows=[]; Object.entries(oldOvr).forEach(([d,m])=>Object.entries(m).forEach(([id,o])=>ovrRows.push({date:d,emp_id:id,work:!!o.work,arr:o.arr||null,dep:o.dep||null})));
+  if(ovrRows.length){ r=await sb.from("cb_overrides").upsert(ovrRows); if(r.error){ alert("Erreur import plannings : "+r.error.message); return; } }
+  const recRows=[]; Object.entries(oldRec).forEach(([d,m])=>Object.entries(m).forEach(([id,en])=>recRows.push({date:d,emp_id:id,arr_status:en.arrStatus||null,arr_time:en.arrTime||null,retard_min:en.retardMin||0,abs_motif:en.absMotif||null,dep_status:en.depStatus||null,dep_time:en.depTime||null,hs_min:en.hsMin||0,nb_jobs:en.nbJobs||null})));
+  if(recRows.length){ r=await sb.from("cb_records").upsert(recRows); if(r.error){ alert("Erreur import pointages : "+r.error.message); return; } }
+  await loadAll(); maybeOfferImport(); goPage(4);
+  alert("Import terminé ! Tes données sont maintenant en ligne et visibles sur tous tes appareils.");
+}
+
+/* =========================================================
+   VALIDATION / SIGNATURE DE JOURNÉE → page « Rapport »
+   ========================================================= */
+function respOptions(selected){
+  if(!responsables.length) return `<option value="">— Ajoute des responsables dans « Salariés »</option>`;
+  return responsables.map(r=>`<option value="${escapeAttr(r.name)}" ${selected===r.name?"selected":""}>${escapeHtml(r.name)}</option>`).join("");
+}
+function dayLocked(dk){ return !!validated[dk]; }
+function buildSnapshot(dk){
+  const rows=[];
+  employees.filter(e=>bornBy(e,dk)).forEach(e=>{ const p=planned(dk,e.id); const en=(records[dk]&&records[dk][e.id])||{}; if(!p.work && !en.arrStatus) return; // archivés inclus s'ils ont pointé ce jour-là
+    rows.push({nom:empName(e),matricule:e.matricule||"",poste:e.poste||"finition",planArr:p.arr||"",planDep:p.dep||"",
+      arrStatus:en.arrStatus||"",arrTime:en.arrTime||"",retardMin:en.retardMin||0,absMotif:en.absMotif||"",
+      depStatus:en.depStatus||"",depTime:en.depTime||"",hsMin:en.hsMin||0,nbJobs:en.nbJobs||""}); });
+  return {date:dk,rows};
+}
+let sigPad=null;
+function openValidate(){
+  document.getElementById("valDate").textContent=frDate(viewDate);
+  document.getElementById("valSigner").innerHTML=respOptions();
+  document.getElementById("valErr").textContent="";
+  document.getElementById("valOverlay").classList.add("show");
+  document.getElementById("validateModal").classList.add("show");
+  setTimeout(initSigPad,60);
+}
+function closeValidate(){ document.getElementById("valOverlay").classList.remove("show"); document.getElementById("validateModal").classList.remove("show"); }
+function initSigPad(){
+  const c=document.getElementById("sigCanvas"); if(!c) return;
+  const ratio=window.devicePixelRatio||1, rect=c.getBoundingClientRect();
+  c.width=rect.width*ratio; c.height=rect.height*ratio;
+  const ctx=c.getContext("2d"); ctx.scale(ratio,ratio); ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#111827";
+  sigPad={c,ctx,drawing:false,empty:true};
+  const pos=ev=>{ const r=c.getBoundingClientRect(); const t=ev.touches&&ev.touches[0]?ev.touches[0]:ev; return {x:t.clientX-r.left,y:t.clientY-r.top}; };
+  const start=ev=>{ ev.preventDefault(); sigPad.drawing=true; sigPad.empty=false; const p=pos(ev); ctx.beginPath(); ctx.moveTo(p.x,p.y); };
+  const move=ev=>{ if(!sigPad.drawing) return; ev.preventDefault(); const p=pos(ev); ctx.lineTo(p.x,p.y); ctx.stroke(); };
+  const end=()=>{ sigPad.drawing=false; };
+  c.onmousedown=start; c.onmousemove=move; window.onmouseup=end;
+  c.ontouchstart=start; c.ontouchmove=move; c.ontouchend=end;
+}
+function clearSig(){ if(sigPad){ sigPad.ctx.clearRect(0,0,sigPad.c.width,sigPad.c.height); sigPad.empty=true; } }
+async function saveValidate(){
+  const dk=key(viewDate), signer=document.getElementById("valSigner").value, errEl=document.getElementById("valErr");
+  errEl.textContent="";
+  if(!signer){ errEl.textContent="Ajoute d'abord des responsables dans la page « Salariés »."; return; }
+  if(!sigPad || sigPad.empty){ errEl.textContent="Merci de signer dans le cadre."; return; }
+  const signature=cropSig(sigPad.c), snapshot=buildSnapshot(dk);
+  const btn=document.getElementById("valSaveBtn"); btn.disabled=true; btn.textContent="Validation…";
+  const at=new Date().toISOString();
+  const {error}=await trackWrite(sb.from("cb_validations").upsert({date:dk,signer,signature,snapshot,validated_at:at}));
+  btn.disabled=false; btn.textContent="Valider et figer la journée";
+  if(error){ errEl.textContent="Erreur : "+error.message; return; }
+  validated[dk]={signer,signature,snapshot,validated_at:at};
+  closeValidate(); renderHome();
+}
+
+function renderRapport(){
+  document.getElementById("rapportDetail").style.display="none";
+  document.getElementById("rapportMain").style.display="block";
+  renderWeekSign();
+  renderRecapList();
+  const cs=document.getElementById("custEmp"); const cur=cs.value;
+  cs.innerHTML=`<option value="ALL">Tous les salariés</option>`+actives().map(e=>`<option value="${e.id}">${escapeHtml(empName(e))}</option>`).join("");
+  if(cur && [...cs.options].some(o=>o.value===cur)) cs.value=cur;
+  if(!document.getElementById("custStart").value){ document.getElementById("custStart").value=key(mondayOf(startOfToday())); document.getElementById("custEnd").value=key(startOfToday()); }
+  renderRapportList();
+}
+
+/* ----- Heures de la semaine par salarié ----- */
+let repWeekRef=startOfToday();
+function repWeek(d){ repWeekRef.setDate(repWeekRef.getDate()+d*7); renderWeekSign(); }
+function weekKeyOf(){ return key(mondayOf(repWeekRef)); }
+function repEmpStep(d){ const sel=document.getElementById("repEmp"); const n=sel.options.length; if(!n) return; let i=sel.selectedIndex+d; if(i<0)i=n-1; if(i>=n)i=0; sel.selectedIndex=i; renderWeekRep(); }
+function fmtH(min){ if(min<=0) return "0 h 00"; const h=Math.floor(min/60), m=min%60; return h+" h "+String(m).padStart(2,"0"); }
+/* Jour férié chômé mais payé : on paie la journée CONTRACTUELLE normale
+   (contrat hebdo ÷ jours travaillés de la semaine de référence), pas les heures du planning.
+   Uniquement si le salarié était prévu au planning ce jour-là. */
+function ferieMins(dk,e){
+  const p=planned(dk,e.id); if(!p.work) return 0;
+  const ch=parseFloat(String(e.contrat||"").replace(",", "."));
+  if(ch && !isNaN(ch) && ch>0){
+    const t=templates[e.id]||{}; let nj=0;
+    for(let d=1;d<=6;d++){ const x=t[d]; if(x&&x.work) nj++; }
+    if(nj>0) return Math.round(ch*60/nj);
+  }
+  // pas de contrat renseigné : repli sur les heures du planning
+  const a=toMin(p.arr), b=toMin(p.dep); if(a==null||b==null||b<=a) return 0;
+  return Math.max(0,(b-a)-(parseInt(empPause(e),10)||0));
+}
+function weekRepRows(e,ws){
+  ws=ws||mondayOf(repWeekRef); const pause=parseInt(empPause(e),10)||0; let total=0; const out=[];
+  for(let i=0;i<7;i++){ const d=new Date(ws); d.setDate(ws.getDate()+i); if(d.getDay()===0) continue; /* pas de dimanche : entreprise fermée */ const dk=key(d);
+    const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{}; let detail, txt, presence, mins=0; const hs=en.hsMin||0;
+    // Le pointage RÉEL prime sur le planning : un salarié pointé présent un jour de repos prévu compte quand même.
+    if(en.arrStatus==="absent" && en.absMotif==="ferie"){ mins=ferieMins(dk,e); total+=mins; const m="Férié (payé)"; detail=`<span class="wr-fer">Férié — payé${mins?" <b>"+fmtH(mins)+"</b>":""}</span>`; txt=m; presence=m; }
+    else if(en.arrStatus==="absent"){ const m="Absent"+(en.absMotif?" ("+absLabel(en.absMotif)+")":""); detail=`<span class="wr-abs">${m}</span>`; txt=m; presence=m; }
+    else if(en.arrStatus && en.arrTime && en.depTime){ mins=Math.max(0,(toMin(en.depTime)-toMin(en.arrTime))-pause); total+=mins; detail=`${en.arrTime} → ${en.depTime} <b>${fmtH(mins)}</b>`; txt=`${en.arrTime} → ${en.depTime} (${fmtH(mins)})`; presence=`${en.arrTime} → ${en.depTime}`; }
+    else if(en.arrStatus){ detail=`<span class="wr-partial">Arrivé ${en.arrTime||p.arr||""}, sortie non pointée</span>`; txt="Sortie non pointée"; presence="Sortie non pointée"; }
+    else if(!p.work){ detail=`<span class="wr-repos">Repos</span>`; txt="Repos"; presence="Repos"; }
+    else { detail=`<span class="wr-none">Non pointé</span>`; txt="Non pointé"; presence="Non pointé"; }
+    out.push({dk, day:JOURS_C[d.getDay()]+" "+d.getDate(), detail, txt, presence, workedMin:mins, hsMin:hs, worked: mins>0?fmtH(mins):"—", sup: hs>0?fmtH(hs):"—"});
+  }
+  return {ws, rows:out, total};
+}
+function weekSplit(e,total){
+  const ch=parseFloat(String(e.contrat||"").replace(",", "."));
+  if(!ch || isNaN(ch) || ch<=0) return {hasContract:false, normal:total, sup:0};
+  const cm=Math.round(ch*60);
+  return {hasContract:true, normal:Math.min(total,cm), sup:Math.max(0,total-cm)};
+}
+// Heures sup = présence sur site − pause − contrat, calculées SEMAINE PAR SEMAINE (le contrat est hebdomadaire).
+// Sur une période de plusieurs semaines, on additionne les heures sup de chaque semaine.
+function rangeStats(e,startKey,endKey){
+  const start=parseKey(startKey), end=parseKey(endKey), pause=parseInt(empPause(e),10)||0;
+  const ch=parseFloat(String(e.contrat||"").replace(",", ".")); const hasContract=ch && !isNaN(ch) && ch>0; const cm=hasContract?Math.round(ch*60):0;
+  const weekTotals={}; let totalWorked=0, n=0;
+  for(let d=new Date(start); d<=end && n<800; d.setDate(d.getDate()+1), n++){
+    if(d.getDay()===0) continue; // jamais le dimanche
+    const dk=key(d), rec=(records[dk]&&records[dk][e.id])||{};
+    // Le pointage réel prime sur le planning (jour de repos travaillé = compté)
+    if(rec.arrStatus && rec.arrStatus!=="absent" && rec.arrTime && rec.depTime){
+      const mins=Math.max(0,(toMin(rec.depTime)-toMin(rec.arrTime))-pause);
+      totalWorked+=mins; const wk=key(mondayOf(d)); weekTotals[wk]=(weekTotals[wk]||0)+mins;
+    } else if(rec.arrStatus==="absent" && rec.absMotif==="ferie"){
+      const mins=ferieMins(dk,e); // férié chômé payé : heures prévues comptées
+      if(mins){ totalWorked+=mins; const wk=key(mondayOf(d)); weekTotals[wk]=(weekTotals[wk]||0)+mins; }
+    }
+  }
+  let sup=0; if(hasContract) Object.values(weekTotals).forEach(t=>{ sup+=Math.max(0,t-cm); });
+  return {totalWorked, sup, hasContract, contrat:ch};
+}
+function renderWeekRep(){
+  const sel=document.getElementById("repEmp"); const e=employees.find(x=>x.id===sel.value);
+  const ws=mondayOf(repWeekRef), last=new Date(ws); last.setDate(ws.getDate()+5);
+  const moEl=d=>d.toLocaleDateString("fr-FR",{month:"long"});
+  document.getElementById("repWeekLabel").textContent="Semaine du "+ws.getDate()+(ws.getMonth()===last.getMonth()?"":" "+moEl(ws))+" au "+last.getDate()+" "+moEl(last);
+  if(!e){ document.getElementById("weekRepBody").innerHTML=`<p class="hint">Aucun salarié.</p>`; return; }
+  const r=weekRepRows(e);
+  document.getElementById("weekRepBody").innerHTML=
+    `<div class="wr-emp">${escapeHtml(empName(e))}${e.matricule?` · ${escapeHtml(e.matricule)}`:""}</div>`+
+    r.rows.map(x=>`<div class="wr-row"><span class="wr-day">${x.day}</span><span class="wr-detail">${x.detail}</span></div>`).join("")+
+    `<div class="wr-total"><span>Total semaine</span><b>${fmtH(r.total)}</b></div>`+
+    (weekSplit(e,r.total).hasContract?`<div class="wr-split">Contrat ${escapeHtml(String(e.contrat))} h : <b>${fmtH(weekSplit(e,r.total).normal)}</b> · <span class="wr-sup">Sup : ${fmtH(weekSplit(e,r.total).sup)}</span></div>`:"")+
+    `<div class="rap-actions" style="padding:12px 0 0;"><button class="btn-export" onclick="printWeekRep()">🖨️ Imprimer / PDF (cette semaine)</button></div>`;
+}
+function printWeekRep(){
+  const sel=document.getElementById("repEmp"); const e=employees.find(x=>x.id===sel.value); if(!e) return;
+  const r=weekRepRows(e); const last=new Date(r.ws); last.setDate(r.ws.getDate()+5);
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const lbl="Semaine du "+r.ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const rows=r.rows.map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.presence)}</td><td style="text-align:right">${esc(x.worked)}</td></tr>`).join("");
+  const sp=weekSplit(e,r.total);
+  const splitHtml = sp.hasContract
+    ? `<div class="tot">Heures contrat (${esc(String(e.contrat))} h) : ${fmtH(sp.normal)}<br>Total réalisé : ${fmtH(r.total)}<br>Heures supplémentaires : ${fmtH(sp.sup)}</div>`
+    : `<div class="tot">Total réalisé : ${fmtH(r.total)}<br>Heures supplémentaires : ${fmtH(sp.sup)}</div>`;
+  const w=window.open("","_blank"); if(!w){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Heures ${esc(empName(e))}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:26px;}h1{font-size:19px;margin:0 0 2px;}.sub{color:#555;margin-bottom:16px;}
+    table{width:100%;border-collapse:collapse;font-size:14px;}td{border:1px solid #bbb;padding:8px 10px;}.tot{margin-top:16px;font-size:16px;font-weight:bold;}</style></head>
+    <body><h1>${esc(empName(e))}${e.matricule?" — "+esc(e.matricule):""}</h1><div class="sub">${esc(lbl)}</div>
+    <table><thead><tr><th>Jour</th><th>Présence pointée</th><th>Travaillé</th></tr></thead><tbody>${rows}</tbody></table>${splitHtml}</body></html>`);
+  w.document.close(); setTimeout(()=>{try{w.print();}catch(e){}},350);
+}
+
+/* ----- Relevés à faire signer par les salariés ----- */
+function renderWeekSign(){
+  const cont=document.getElementById("weekSignList"); if(!cont) return;
+  const ws=mondayOf(repWeekRef), last=new Date(ws); last.setDate(ws.getDate()+5);
+  const lbl=document.getElementById("repWeekLabel"); if(lbl){ const moEl=d=>d.toLocaleDateString("fr-FR",{month:"long"}); lbl.textContent="Semaine du "+ws.getDate()+(ws.getMonth()===last.getMonth()?"":" "+moEl(ws))+" au "+last.getDate()+" "+moEl(last); }
+  const wk=weekKeyOf(), act=activesOn(wk);
+  if(!act.length){ cont.innerHTML=`<p class="hint">Aucun salarié.</p>`; return; }
+  cont.innerHTML=act.map(e=>{
+    const r=weekRepRows(e); const signed=!!(weekSigs[wk] && weekSigs[wk][e.id]);
+    return `<div class="ws-row">
+      <div class="ws-main" onclick="openEmpSign('${e.id}')"><div class="ws-name">${escapeHtml(empName(e))}</div><div class="ws-tot">${fmtH(r.total)}</div></div>
+      <button class="ws-mail ws-wa ${signed?"":"off"} ${waSent(wk,e.id)?"sent":""}" onclick="waEmpGated('${e.id}')" title="${waSent(wk,e.id)?"Relevé envoyé sur WhatsApp":(signed?"Envoyer sur WhatsApp":"Disponible une fois signé")}">${waSent(wk,e.id)?"✓":"💬"}</button>
+      <button class="ws-status ${signed?"ok":""}" onclick="openEmpSign('${e.id}')">${signed?"✓ Signé":"À signer"}</button>
+    </div>`;
+  }).join("");
+}
+function empSignDocHTML(e,editable){
+  const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const rows=r.rows.map(x=>`<tr${editable?` class="es-editrow" onclick="editEmpSignDay('${x.dk}')"`:""}><td>${x.day}</td><td>${escapeHtml(x.presence)}${editable?' <span class="es-pen">✎</span>':""}</td><td class="es-num">${x.worked}</td></tr>`).join("");
+  const sp=weekSplit(e,r.total);
+  const split= sp.hasContract
+    ? `<div class="es-split">
+        <div class="ln"><span>Heures contrat (${escapeHtml(String(e.contrat))} h)</span><b>${fmtH(sp.normal)}</b></div>
+        <div class="ln sup"><span>Heures supplémentaires</span><b>${fmtH(sp.sup)}</b></div>
+        <div class="ln tot"><span>Total réalisé</span><b>${fmtH(r.total)}</b></div></div>`
+    : `<div class="es-split"><div class="ln tot"><span>Total réalisé</span><b>${fmtH(r.total)}</b></div><div class="es-hint2">Renseigne les heures de contrat dans la fiche du salarié pour le calcul des heures sup.</div></div>`;
+  return `<div class="es-doc">
+    <div class="es-doc-title">Relevé de présence hebdomadaire</div>
+    <div class="es-doc-id"><b>${escapeHtml(empName(e))}</b>${e.matricule?` — matricule ${escapeHtml(e.matricule)}`:""}</div>
+    <div class="es-doc-period">Semaine ${period}</div>
+    <div class="es-tablewrap"><table class="es-table"><thead><tr><th>Jour</th><th>Présence pointée</th><th>Travaillé</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${editable?'<div class="es-hint2">✎ Touche un jour pour corriger les heures avant signature.</div>':""}
+    ${split}
+    <p class="es-cert">Je soussigné(e) <b>${escapeHtml(empName(e))}</b> certifie exact le relevé de mes heures de présence pour la semaine indiquée ci-dessus.</p>
+  </div>`;
+}
+let empSignId=null, empSigPad=null, respSigPad=null;
+/* Correction des heures directement depuis le relevé (avant signature) */
+function editEmpSignDay(dk){
+  const e=employees.find(x=>x.id===empSignId); if(!e) return;
+  const wk=weekKeyOf(); if(weekSigs[wk] && weekSigs[wk][empSignId]) return; // signé = verrouillé
+  const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+  const d=parseKey(dk);
+  const old=document.getElementById("esDayEditor"); if(old) old.remove();
+  const div=document.createElement("div"); div.id="esDayEditor"; div.className="es-dayedit";
+  div.innerHTML=`
+    <div class="es-de-title">✎ ${JOURS_FULL[d.getDay()]} ${d.getDate()} — ${escapeHtml(empName(e))}</div>
+    <div class="es-de-row"><label>Arrivée <input type="time" id="esDeArr" value="${en.arrTime||p.arr||"09:00"}"></label>
+    <label>Sortie <input type="time" id="esDeDep" value="${en.depTime||p.dep||"18:00"}"></label></div>
+    <div class="es-de-actions">
+      <button class="ov-save" onclick="saveEmpSignDay('${dk}')">Enregistrer</button>
+      <button class="btn-export" onclick="document.getElementById('esDayEditor').remove()">Annuler</button>
+      ${en.arrStatus?`<button class="btn-export es-de-clear" onclick="clearEmpSignDay('${dk}')">Effacer le pointage</button>`:""}
+    </div>`;
+  const doc=document.querySelector("#empSignBody .es-doc"); if(doc) doc.appendChild(div);
+  div.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function saveEmpSignDay(dk){
+  const a=document.getElementById("esDeArr").value, b=document.getElementById("esDeDep").value;
+  if(!a||!b){ alert("Renseigne l'arrivée ET la sortie."); return; }
+  if(toMin(b)<=toMin(a)){ alert("L'heure de sortie doit être après l'arrivée."); return; }
+  const en=recEntry(dk,empSignId);
+  en.arrStatus=en.arrStatus==="retard"?"retard":"present"; en.arrTime=a; en.absMotif="";
+  en.depStatus=en.depStatus||"parti"; en.depTime=b;
+  pushRec(dk,empSignId);
+  openEmpSign(empSignId);
+}
+function clearEmpSignDay(dk){
+  if(!confirm("Effacer le pointage de ce jour ? (il redeviendra « Non pointé »)")) return;
+  const en=recEntry(dk,empSignId);
+  en.arrStatus=""; en.arrTime=""; en.retardMin=0; en.absMotif=""; en.depStatus=""; en.depTime=""; en.hsMin=0;
+  pushRec(dk,empSignId);
+  openEmpSign(empSignId);
+}
+function openEmpSign(id){
+  empSignId=id; const e=employees.find(x=>x.id===id); if(!e) return;
+  const wk=weekKeyOf(), sig=weekSigs[wk] && weekSigs[wk][id];
+  let section;
+  if(sig){
+    const dt=sig.signed_at?`le ${new Date(sig.signed_at).toLocaleDateString("fr-FR")} à ${new Date(sig.signed_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
+    section=`
+      <div class="es-signed">✓ Relevé déjà signé ${dt} — non modifiable</div>
+      <div class="es-sigshow">
+        <div><div class="val-sig-lbl">Signature du salarié</div>${sig.signature?`<img class="rap-sign-img" src="${sig.signature}">`:"—"}</div>
+        <div><div class="val-sig-lbl">Le responsable${sig.responsable?` (${escapeHtml(sig.responsable)})`:""}</div>${sig.respSignature?`<img class="rap-sign-img" src="${sig.respSignature}">`:"—"}</div>
+      </div>
+      <div class="es-actions">
+        <button class="ov-save es-wa-btn" onclick="waEmp('${e.id}')">💬 Envoyer sur WhatsApp</button>
+        <button class="btn-export" onclick="printEmpSign()">🖨️ Imprimer / PDF</button>
+      </div>`;
+  } else {
+    section=`
+      <div class="es-sigzone">
+        <div class="val-sig-lbl">Signature du salarié (dans le cadre)</div>
+        <div class="sig-wrap"><canvas id="empSigCanvas" class="sig-canvas"></canvas><button class="sig-x" onclick="clearEmpSig()" title="Effacer la signature">✕</button></div>
+        <label class="val-field" style="margin-top:16px;">Le responsable
+          <select id="respSelect"></select>
+        </label>
+        <div class="val-sig-lbl">Signature du responsable</div>
+        <div class="sig-wrap"><canvas id="respSigCanvas" class="sig-canvas"></canvas><button class="sig-x" onclick="clearRespSig()" title="Effacer la signature">✕</button></div>
+        <div class="form-error" id="empSignErr"></div>
+        <div class="es-actions">
+          <button class="ov-save" id="empSignSaveBtn" onclick="saveEmpSign()">Valider les signatures</button>
+          <button class="btn-export" onclick="printEmpSign()">🖨️ Imprimer / PDF</button>
+        </div>
+      </div>`;
+  }
+  document.getElementById("empSignBody").innerHTML=empSignDocHTML(e,!sig)+section;
+  document.getElementById("empSign").classList.add("show"); window.scrollTo(0,0);
+  if(sig){ empSigPad=null; respSigPad=null; }
+  else {
+    document.getElementById("respSelect").innerHTML=respOptions();
+    setTimeout(()=>{ empSigPad=initEmpPad("empSigCanvas"); respSigPad=initEmpPad("respSigCanvas"); },60);
+  }
+}
+function initEmpPad(canvasId){
+  const c=document.getElementById(canvasId); if(!c) return null;
+  const ratio=window.devicePixelRatio||1, rect=c.getBoundingClientRect();
+  c.width=rect.width*ratio; c.height=rect.height*ratio;
+  const ctx=c.getContext("2d"); ctx.scale(ratio,ratio); ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#111827";
+  const pad={c,ctx,drawing:false,empty:true};
+  const pos=ev=>{ const r=c.getBoundingClientRect(); const t=ev.touches&&ev.touches[0]?ev.touches[0]:ev; return {x:t.clientX-r.left,y:t.clientY-r.top}; };
+  const start=ev=>{ ev.preventDefault(); pad.drawing=true; pad.empty=false; const p=pos(ev); ctx.beginPath(); ctx.moveTo(p.x,p.y); };
+  const move=ev=>{ if(!pad.drawing) return; ev.preventDefault(); const p=pos(ev); ctx.lineTo(p.x,p.y); ctx.stroke(); };
+  const end=()=>{ pad.drawing=false; };
+  c.onmousedown=start; c.onmousemove=move; window.onmouseup=end; c.ontouchstart=start; c.ontouchmove=move; c.ontouchend=end;
+  return pad;
+}
+function clearPad(pad){ if(pad){ pad.ctx.clearRect(0,0,pad.c.width,pad.c.height); pad.empty=true; } }
+function clearEmpSig(){ clearPad(empSigPad); }
+function clearRespSig(){ clearPad(respSigPad); }
+/* rogne le vide autour de la signature pour qu'elle remplisse le cadre du PDF */
+function cropSig(canvas){
+  try{
+    const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+    const data=ctx.getImageData(0,0,w,h).data;
+    let minX=w,minY=h,maxX=0,maxY=0,found=false;
+    for(let y=0;y<h;y++){ for(let x=0;x<w;x++){ if(data[(y*w+x)*4+3]>10){ found=true; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } } }
+    if(!found) return canvas.toDataURL("image/png");
+    const pad=10; minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad); maxX=Math.min(w-1,maxX+pad); maxY=Math.min(h-1,maxY+pad);
+    const cw=maxX-minX+1, ch=maxY-minY+1;
+    const out=document.createElement("canvas"); out.width=cw; out.height=ch;
+    out.getContext("2d").drawImage(canvas,minX,minY,cw,ch,0,0,cw,ch);
+    return out.toDataURL("image/png");
+  }catch(e){ return canvas.toDataURL("image/png"); }
+}
+function closeEmpSign(){ document.getElementById("empSign").classList.remove("show"); if(currentPage===5) renderWeekSign(); }
+async function saveEmpSign(){
+  const wkg=weekKeyOf(); if(weekSigs[wkg] && weekSigs[wkg][empSignId]){ alert("Ce relevé est déjà signé, il ne peut plus être modifié."); closeEmpSign(); return; }
+  const errEl=document.getElementById("empSignErr"); errEl.textContent="";
+  if(!document.getElementById("respSelect").value){ errEl.textContent="Ajoute d'abord des responsables dans la page « Salariés »."; return; }
+  if(!empSigPad || empSigPad.empty){ errEl.textContent="Le salarié doit signer dans le cadre."; return; }
+  if(!respSigPad || respSigPad.empty){ errEl.textContent="Le responsable doit aussi signer."; return; }
+  const wk=weekKeyOf(), signature=cropSig(empSigPad.c), respSignature=cropSig(respSigPad.c), responsable=document.getElementById("respSelect").value, at=new Date().toISOString();
+  const btn=document.getElementById("empSignSaveBtn"); btn.disabled=true; btn.textContent="Enregistrement…";
+  const {error}=await trackWrite(sb.from("cb_week_signatures").upsert({week:wk,emp_id:empSignId,signature,responsable,resp_signature:respSignature,signed_at:at}));
+  btn.disabled=false; btn.textContent="Valider les signatures";
+  if(error){ errEl.textContent="Erreur : "+error.message; return; }
+  if(!weekSigs[wk]) weekSigs[wk]={}; weekSigs[wk][empSignId]={signature,signed_at:at,responsable,respSignature};
+  openEmpSign(empSignId); // rester sur la page : relevé signé + bouton WhatsApp
+}
+function emailEmpGated(id){
+  const wk=weekKeyOf();
+  if(!(weekSigs[wk] && weekSigs[wk][id])){ alert("Le relevé doit d'abord être signé par le salarié avant l'envoi par mail."); return; }
+  emailEmp(id);
+}
+function waEmpGated(id){
+  const wk=weekKeyOf();
+  if(!(weekSigs[wk] && weekSigs[wk][id])){ alert("Le relevé doit d'abord être signé par le salarié avant l'envoi WhatsApp."); return; }
+  waEmp(id);
+}
+/* Mémorisation locale (sur cet appareil) des relevés déjà envoyés sur WhatsApp */
+function waSentMap(){ try{ return JSON.parse(localStorage.getItem("pointage_wa_sent")||"{}"); }catch(e){ return {}; } }
+function waSent(wk,id){ const m=waSentMap(); return !!(m[wk]&&m[wk][id]); }
+function waMarkSent(wk,id){ const m=waSentMap(); (m[wk]=m[wk]||{})[id]=true; localStorage.setItem("pointage_wa_sent",JSON.stringify(m)); }
+function waPhone(tel){
+  let n=String(tel||"").replace(/[^\d+]/g,"");       // garder chiffres et +
+  if(n.startsWith("+")) n=n.slice(1);
+  else if(n.startsWith("00")) n=n.slice(2);
+  else if(n.startsWith("0")) n="33"+n.slice(1);      // numéro français 06… → 336…
+  return n;
+}
+function waEmp(id){
+  const e=employees.find(x=>x.id===id); if(!e) return;
+  if(!e.tel){ alert("Aucun numéro de téléphone renseigné dans la fiche de ce salarié. Ajoute-le dans la page « Salariés »."); return; }
+  const num=waPhone(e.tel);
+  if(num.length<10){ alert("Le numéro de téléphone de la fiche semble incomplet : "+e.tel); return; }
+  const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const sp=weekSplit(e,r.total);
+  const lines=r.rows.map(x=>`${x.day} : ${x.presence}${x.workedMin>0?" — "+x.worked:""}`).join("\n");
+  let body=`Bonjour ${e.prenom||""},\n\nVoici ton relevé de présence pour la semaine ${period} :\n\n${lines}\n\n`;
+  if(sp.hasContract){ body+=`Heures contrat (${e.contrat} h) : ${fmtH(sp.normal)}\nHeures supplémentaires : ${fmtH(sp.sup)}\n`; }
+  body+=`Total réalisé : ${fmtH(r.total)}\n\nCB ASSURANCE`;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(body)}`,"_blank");
+  waMarkSent(weekKeyOf(),id); renderWeekSign();
+}
+function emailEmp(id){
+  const e=employees.find(x=>x.id===id); if(!e) return;
+  if(!e.email){ alert("Aucun email renseigné dans la fiche de ce salarié. Ajoute-le dans la page « Salariés »."); return; }
+  const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const sp=weekSplit(e,r.total);
+  const lines=r.rows.map(x=>`${x.day} : ${x.presence}${x.workedMin>0?" — "+x.worked:""}`).join("\n");
+  let body=`Bonjour ${e.prenom||""},\n\nVoici ton relevé de présence pour la semaine ${period} :\n\n${lines}\n\n`;
+  if(sp.hasContract){ body+=`Heures contrat (${e.contrat} h) : ${fmtH(sp.normal)}\nHeures supplémentaires : ${fmtH(sp.sup)}\n`; }
+  body+=`Total réalisé : ${fmtH(r.total)}\n\nCordialement,\nCB ASSURANCE`;
+  const subject=`Relevé de présence — ${empName(e)} — semaine ${period}`;
+  window.location.href=`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function printEmpSign(){
+  const e=employees.find(x=>x.id===empSignId); if(!e) return;
+  const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
+  const wk=weekKeyOf(), sig=weekSigs[wk] && weekSigs[wk][empSignId];
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const rows=r.rows.map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.presence)}</td><td style="text-align:right">${esc(x.worked)}</td></tr>`).join("");
+  const sp=weekSplit(e,r.total);
+  const splitHtml = sp.hasContract
+    ? `<div class="tot">Heures contrat (${esc(String(e.contrat))} h) : ${fmtH(sp.normal)}<br>Total réalisé : ${fmtH(r.total)}<br>Heures supplémentaires : ${fmtH(sp.sup)}</div>`
+    : `<div class="tot">Total réalisé : ${fmtH(r.total)}<br>Heures supplémentaires : ${fmtH(sp.sup)}</div>`;
+  const w=window.open("","_blank"); if(!w){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Relevé ${esc(empName(e))}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:34px;max-width:640px;margin:auto;}h1{font-size:20px;text-align:center;margin:0 0 18px;}
+    .id{font-size:15px;}.per{color:#555;margin:2px 0 16px;}table{width:100%;border-collapse:collapse;font-size:14px;}th,td{border:1px solid #bbb;padding:8px 10px;text-align:left;}th{background:#eee;}
+    .tot{margin-top:14px;font-size:16px;font-weight:bold;}.cert{margin-top:24px;font-size:13px;line-height:1.5;}.signdate{margin-top:26px;font-size:13px;font-weight:bold;}.signs{display:flex;gap:40px;flex-wrap:wrap;margin-top:8px;}.sign{font-size:13px;}.sign img{border:1px solid #ccc;border-radius:6px;max-width:320px;max-height:150px;width:auto;height:auto;display:block;margin-top:6px;}.sline{border-bottom:1px solid #000;width:300px;height:80px;margin-top:6px;}</style></head>
+    <body><h1>Relevé de présence hebdomadaire</h1>
+    <div class="id"><b>${esc(empName(e))}</b>${e.matricule?" — matricule "+esc(e.matricule):""}</div>
+    <div class="per">Semaine ${esc(period)}</div>
+    <table><thead><tr><th>Jour</th><th>Présence pointée</th><th>Travaillé</th></tr></thead><tbody>${rows}</tbody></table>
+    ${splitHtml}
+    <p class="cert">Je soussigné(e) <b>${esc(empName(e))}</b> certifie exact le relevé de mes heures de présence pour la semaine indiquée ci-dessus.</p>
+    ${sig&&sig.signed_at?`<div class="signdate">Signé le ${new Date(sig.signed_at).toLocaleDateString("fr-FR")} à ${new Date(sig.signed_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</div>`:""}
+    <div class="signs"><div class="sign">Signature du salarié :${sig&&sig.signature?`<img src="${sig.signature}">`:`<div class="sline"></div>`}</div><div class="sign">Le responsable${sig&&sig.responsable?" ("+esc(sig.responsable)+")":""} :${sig&&sig.respSignature?`<img src="${sig.respSignature}">`:`<div class="sline"></div>`}</div></div>
+    </body></html>`);
+  w.document.close(); setTimeout(()=>{try{w.print();}catch(e){}},350);
+}
+
+/* ----- Récapitulatifs hebdomadaires (heures sup) ----- */
+function weekLabelOf(w){ const ws=parseKey(w), last=new Date(ws); last.setDate(ws.getDate()+5); return "Semaine du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}); }
+// salariés concernés par une semaine : ceux qui ont signé OU qui ont des pointages cette semaine (archivés inclus)
+function weekParticipants(w){
+  const ws=parseKey(w), ids=new Set();
+  if(weekSigs[w]) Object.keys(weekSigs[w]).forEach(id=>ids.add(id));
+  for(let i=0;i<7;i++){ const d=new Date(ws); d.setDate(ws.getDate()+i); const m=records[key(d)];
+    if(m) Object.keys(m).forEach(id=>{ const en=m[id]; if(en&&(en.arrStatus||en.depStatus)) ids.add(id); }); }
+  return [...ids].map(id=>employees.find(e=>e.id===id)).filter(Boolean)
+    .sort((a,b)=>empName(a).localeCompare(empName(b),"fr"));
+}
+function renderRecapList(){
+  const cont=document.getElementById("recapList"); if(!cont) return;
+  let weeks=Object.keys(weekSigs).filter(w=>weekSigs[w]&&Object.keys(weekSigs[w]).length>0).sort().reverse();
+  const dv=document.getElementById("recapDate")?document.getElementById("recapDate").value:"";
+  if(dv){
+    const wk=key(mondayOf(parseKey(dv)));
+    weeks=weeks.filter(w=>w===wk);
+    if(!weeks.length){ cont.innerHTML=`<p class="hint">Aucun relevé signé pour la ${weekLabelOf(wk).toLowerCase()}.</p>`; return; }
+  }
+  if(!weeks.length){ cont.innerHTML=`<p class="hint">Aucun récapitulatif pour l'instant. Il apparaîtra une fois que tous les salariés auront signé leur semaine.</p>`; return; }
+  const curWeek=key(mondayOf(startOfToday()));
+  cont.innerHTML=weeks.map(w=>{
+    const parts=weekParticipants(w);
+    const signed=parts.filter(e=>weekSigs[w]&&weekSigs[w][e.id]).length;
+    const total=parts.length;
+    const complete=total>0 && signed>=total;
+    const isPast=w<curWeek;                 // semaine terminée → toujours dans l'historique
+    const showBtn=complete||isPast;
+    return `<div class="recap-row">
+      <div class="recap-info"><div class="recap-d">${weekLabelOf(w)}</div><div class="recap-sub">${complete?"✓ Tous signés":signed+" / "+total+" signés"}</div></div>
+      ${showBtn?`<button class="recap-btn" onclick="printWeekRecap('${w}')">📄 Récap heures sup</button>`:`<span class="recap-wait">en attente</span>`}
+    </div>`;
+  }).join("");
+}
+function printWeekRecap(w){
+  const ws=parseKey(w), last=new Date(ws); last.setDate(ws.getDate()+5);
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const parts=weekParticipants(w); const list=(parts.length?parts:actives()).slice()
+    .sort((a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true}));
+  // Page 1 : récap global (matricule en 1re colonne)
+  let rows="", gTot=0, gSup=0; const details=[];
+  list.forEach(e=>{ const r=weekRepRows(e,ws); const sp=weekSplit(e,r.total); gTot+=r.total; gSup+=sp.sup;
+    const sig=weekSigs[w]&&weekSigs[w][e.id];
+    const sigImg=sig&&sig.signature?`<img src="${sig.signature}" style="max-width:150px;max-height:55px;">`:"—";
+    rows+=`<tr><td>${esc(e.matricule||"")}</td><td>${esc(empName(e))}</td><td>${e.contrat?esc(e.contrat)+" h":"—"}</td><td style="text-align:right">${fmtH(r.total)}</td><td style="text-align:right;font-weight:bold">${fmtH(sp.sup)}</td><td style="text-align:center">${sigImg}</td></tr>`;
+    details.push({e,r,sp,sigImg});
+  });
+  // Pages suivantes : détail jour par jour de chaque salarié
+  let pages="";
+  details.forEach(({e,r,sp,sigImg})=>{
+    const dayRows=r.rows.map(x=>`<tr><td>${esc(x.day)}</td><td>${x.detail}</td><td style="text-align:right">${x.worked}</td></tr>`).join("");
+    pages+=`<div class="emp-page">
+      <h2>${esc(e.matricule||"—")} — ${esc(empName(e))}</h2><div class="sub">Détail de la semaine ${esc(period)}</div>
+      <table><thead><tr><th>Jour</th><th>Présence</th><th style="text-align:right">Travaillé</th></tr></thead>
+      <tbody>${dayRows}</tbody>
+      <tfoot>
+        <tr><td colspan="2">Total semaine</td><td style="text-align:right">${fmtH(r.total)}</td></tr>
+        <tr><td colspan="2">Contrat hebdomadaire</td><td style="text-align:right">${e.contrat?esc(e.contrat)+" h":"—"}</td></tr>
+        <tr class="hsrow"><td colspan="2">HEURES SUPPLÉMENTAIRES</td><td style="text-align:right">${sp.sup>0?"+ "+fmtH(sp.sup):"aucune"}</td></tr>
+      </tfoot></table>
+      <div class="sigline">Signature du salarié : ${sigImg}</div>
+    </div>`;
+  });
+  const win=window.open("","_blank"); if(!win){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Récap heures sup — ${esc(period)}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:30px;}h1{font-size:20px;margin:0 0 2px;}h2{font-size:17px;margin:0 0 2px;}.sub{color:#555;margin-bottom:16px;}
+    table{width:100%;border-collapse:collapse;font-size:14px;}th,td{border:1px solid #bbb;padding:8px 10px;text-align:left;}th{background:#eee;}tfoot td{font-weight:bold;background:#f6f6f6;}
+    .hsrow td{color:#b45309;}.wr-repos,.wr-none{color:#999;}.wr-abs{color:#b91c1c;}.wr-partial{color:#b45309;}.wr-fer{color:#0f766e;font-weight:bold;}
+    .emp-page{page-break-before:always;padding-top:6px;}.note{color:#888;font-size:11px;margin-top:10px;}
+    .sigline{margin-top:14px;font-size:13px;color:#333;display:flex;align-items:center;gap:10px;}</style></head>
+    <body><h1>Récapitulatif des heures supplémentaires — CB ASSURANCE</h1><div class="sub">Semaine ${esc(period)}</div>
+    <table><thead><tr><th>Matricule</th><th>Salarié</th><th>Contrat</th><th>Total réalisé</th><th>Heures sup.</th><th>Signature</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">TOTAL</td><td style="text-align:right">${fmtH(gTot)}</td><td style="text-align:right">${fmtH(gSup)}</td><td></td></tr></tfoot></table>
+    <div class="note">Le détail jour par jour de chaque salarié figure dans les pages suivantes.</div>
+    ${pages}
+    </body></html>`);
+  win.document.close(); setTimeout(()=>{try{win.print();}catch(e){}},350);
+}
+
+/* ----- PDF planning de la semaine (présences prévues / repos / congés) ----- */
+function printWeekPlanningPDF(base){
+  const ws=mondayOf(base||viewDate), last=new Date(ws); last.setDate(ws.getDate()+5);
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const days=[]; for(let i=0;i<6;i++){ const d=new Date(ws); d.setDate(ws.getDate()+i); days.push(d); }
+  const POSTE_ORDER={aspirateur:1,finition:2,laveur:2};
+  const posteOf=e=>e.poste==="laveur"?"finition":(e.poste||"finition");
+  const list=activesOn(key(ws)).filter(e=>["aspirateur","finition"].includes(posteOf(e))).slice().sort((a,b)=>{
+    const pa=POSTE_ORDER[posteOf(a)]||9, pb=POSTE_ORDER[posteOf(b)]||9;
+    if(pa!==pb) return pa-pb;
+    return String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true});
+  });
+  if(!list.length){ alert("Aucun salarié actif cette semaine."); return; }
+  // 🧹 Nettoyage — deux rotations automatiques, reconduites sans fin (repos/congés/maladie exclus) :
+  //  · chaque jour 9h00-9h15 : parmi les présents qui commencent à 9h, celui qui a eu le moins de tours
+  //  · le samedi 17h45-18h00 : priorité à ceux qui ne commencent JAMAIS à 9h (ils n'ont pas le créneau du matin)
+  const cleaners={}, cleanersEve={};
+  (()=>{
+    const EPOCH=parseKey("2026-09-09"); // début du roulement automatique
+    const endD=days[days.length-1]; if(endD<EPOCH) return;
+    const cmpMat=(a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true});
+    const starts9=e=>{ const t=templates[e.id]||{}; for(let d=1;d<=6;d++){ const x=t[d]; if(x&&x.work&&x.arr==="09:00") return true; } return false; };
+    const eligMorning=dk=>list.filter(e=>{
+      const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      return p.work && p.arr==="09:00" && !(en.arrStatus==="absent");
+    });
+    const eligEve=dk=>list.filter(e=>{
+      const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      return p.work && p.dep && toMin(p.dep)!==null && toMin(p.dep)>=toMin("18:00") && !(en.arrStatus==="absent");
+    });
+    const nT={}, lT={}, nE={}, lE={}; let n=0;
+    for(let d=new Date(EPOCH); d<=endD && n<800; d.setDate(d.getDate()+1), n++){
+      if(d.getDay()===0) continue;
+      const dk=key(d);
+      const em=eligMorning(dk);
+      if(em.length){
+        em.sort((a,b)=>(nT[a.id]||0)-(nT[b.id]||0)||(lT[a.id]||0)-(lT[b.id]||0)||cmpMat(a,b));
+        const c=em[0]; nT[c.id]=(nT[c.id]||0)+1; lT[c.id]=n+1; cleaners[dk]=c.id;
+      }
+      if(d.getDay()===6){
+        let ev=eligEve(dk).filter(e=>e.id!==cleaners[dk]); // pas 2 corvées le même jour
+        if(!ev.length) ev=eligEve(dk);
+        if(ev.length){
+          ev.sort((a,b)=>(starts9(a)?1:0)-(starts9(b)?1:0)||(nE[a.id]||0)-(nE[b.id]||0)||(lE[a.id]||0)-(lE[b.id]||0)||cmpMat(a,b));
+          const c=ev[0]; nE[c.id]=(nE[c.id]||0)+1; lE[c.id]=n+1; cleanersEve[dk]=c.id;
+        }
+      }
+    }
+  })();
+  const counts=days.map(()=>0);
+  let rows="", lastPoste=null, catLabel="", catCounts=days.map(()=>0);
+  const flushCat=()=>{ if(lastPoste===null) return;
+    rows+=`<tr class="sub"><td colspan="2">Sous-total ${esc(catLabel)}</td>${catCounts.map(c=>`<td style="text-align:center">${c}</td>`).join("")}</tr>`; };
+  list.forEach(e=>{
+    const po=posteOf(e);
+    if(po!==lastPoste){ flushCat(); catCounts=days.map(()=>0); catLabel=POSTE_LABEL[po]||po;
+      rows+=`<tr class="grp"><td colspan="${2+days.length}">${esc(catLabel)}</td></tr>`; lastPoste=po; }
+    const cells=days.map((d,i)=>{
+      const dk=key(d), p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      if(en.arrStatus==="absent"&&en.absMotif==="conge") return `<td class="cg">Congé</td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="maladie") return `<td class="cg">Maladie</td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="formation") return `<td class="ec">🎓 École</td>`;
+      if(en.arrStatus==="absent"&&en.absMotif==="ferie") return `<td class="fer">📅 Férié</td>`;
+      if(!p.work) return `<td class="rp">Repos</td>`;
+      counts[i]++; catCounts[i]++;
+      let clean=cleaners[dk]===e.id?`<div class="cl">🧹 9h00-9h15</div>`:"";
+      if(cleanersEve[dk]===e.id) clean+=`<div class="cl cl-eve">🧹 17h45-18h00</div>`;
+      return `<td>${esc(p.arr||"—")} – ${esc(p.dep||"—")}${clean}</td>`;
+    }).join("");
+    rows+=`<tr><td>${esc(e.matricule||"")}</td><td class="nm">${esc(empName(e))}</td>${cells}</tr>`;
+  });
+  flushCat();
+  const heads=days.map(d=>`<th>${JOURS_C[d.getDay()]} ${d.getDate()}</th>`).join("");
+  const totals=counts.map(c=>`<td style="text-align:center">${c}</td>`).join("");
+  const win=window.open("","_blank"); if(!win){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Planning semaine — ${esc(period)}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:26px;}h1{font-size:19px;margin:0 0 2px;}.sub{color:#555;margin-bottom:14px;}
+    table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #bbb;padding:6px 7px;text-align:center;}th{background:#eee;}
+    td.nm{text-align:left;font-weight:bold;white-space:nowrap;}
+    td.rp{color:#1d4ed8;background:#eff6ff;font-weight:bold;}td.cg{color:#b91c1c;background:#fdf2f2;font-weight:bold;}
+    td.ec{color:#6d28d9;background:#f5f3ff;font-weight:bold;}
+    td.fer{color:#0f766e;background:#f0fdfa;font-weight:bold;}
+    tr.grp td{background:#1f2937;color:#fff;font-weight:bold;text-align:left;text-transform:uppercase;letter-spacing:.5px;font-size:11px;padding:5px 8px;}
+    tr.sub td{background:#e5e7eb;font-weight:bold;font-size:11px;}
+    .cl{margin-top:3px;font-size:10px;font-weight:bold;color:#92400e;background:#fef3c7;border-radius:6px;padding:1px 4px;display:inline-block;}
+    .cl-eve{color:#3730a3;background:#e0e7ff;}
+    .legend{margin-top:10px;font-size:11px;color:#555;}
+    tfoot td{font-weight:bold;background:#f6f6f6;}
+    @page{size:A4 landscape;margin:8mm;}
+    @media print{
+      body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      h1{font-size:15px;}.sub{font-size:10px;margin-bottom:6px;}
+      table{font-size:9.5px;page-break-inside:avoid;}
+      th,td{padding:2px 4px;}
+      tr.grp td,tr.sub td{padding:2px 5px;font-size:9px;}
+      td.nm{font-size:9.5px;}
+      .cl{font-size:8px;padding:0 3px;margin-top:1px;}
+      .legend{font-size:8.5px;margin-top:4px;}
+    }</style></head>
+    <body><h1>Planning de la semaine — CB ASSURANCE</h1><div class="sub">Semaine ${esc(period)} · présences prévues, repos et congés</div>
+    <table><thead><tr><th>Matricule</th><th>Salarié</th>${heads}</tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="2">Présents prévus</td>${totals}</tr></tfoot></table>
+    <div class="legend">🧹 = nettoyage de l'espace de pause et des toilettes. Chaque jour de 9h00 à 9h15 (rotation entre les salariés commençant à 9h) et le samedi de 17h45 à 18h00 (priorité à ceux qui ne commencent jamais à 9h). Rotation automatique — repos, congés et arrêts maladie exclus.</div>
+    </body></html>`);
+  win.document.close(); setTimeout(()=>{try{win.print();}catch(e){}},350);
+}
+
+/* ----- Rapport personnalisé (salarié + période) ----- */
+function genCustomReport(){
+  const errEl=document.getElementById("custErr"); errEl.textContent="";
+  const empId=document.getElementById("custEmp").value, s=document.getElementById("custStart").value, en=document.getElementById("custEnd").value;
+  if(!empId){ errEl.textContent="Choisis un salarié."; return; }
+  if(!s||!en){ errEl.textContent="Choisis les deux dates."; return; }
+  if(s>en){ errEl.textContent="La date de début doit être avant la date de fin."; return; }
+  if(empId==="ALL") printCustomReportAll(s,en); else printCustomReport(empId,s,en);
+}
+function printCustomReportAll(startKey,endKey){
+  const start=parseKey(startKey), end=parseKey(endKey);
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const period=start.toLocaleDateString("fr-FR")+" au "+end.toLocaleDateString("fr-FR");
+  const list=actives().filter(e=>bornBy(e,endKey)).slice()
+    .sort((a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true}));
+  // Semaines couvertes par la période (lundi → samedi, bornées à la période)
+  const weeks=[];
+  for(let ws=mondayOf(new Date(start)); ws<=end; ws.setDate(ws.getDate()+7)){
+    const a=new Date(Math.max(ws,start)); const sat=new Date(ws); sat.setDate(ws.getDate()+5);
+    const b=new Date(Math.min(sat,end));
+    if(a<=b) weeks.push({ws:new Date(ws), a, b,
+      label:"Semaine du "+a.getDate()+(a.getMonth()===b.getMonth()?"":" "+a.toLocaleDateString("fr-FR",{month:"short"}))+" au "+b.getDate()+" "+b.toLocaleDateString("fr-FR",{month:"short"})});
+  }
+  const weekWorked=(e,w)=>{ const pause=parseInt(empPause(e),10)||0; let tot=0;
+    for(let d=new Date(w.a); d<=w.b; d.setDate(d.getDate()+1)){ if(d.getDay()===0) continue;
+      const dk=key(d), en=(records[dk]&&records[dk][e.id])||{};
+      // même règle que rangeStats : le pointage réel prime sur le planning
+      if(en.arrStatus && en.arrStatus!=="absent" && en.arrTime && en.depTime)
+        tot+=Math.max(0,(toMin(en.depTime)-toMin(en.arrTime))-pause);
+      else if(en.arrStatus==="absent" && en.absMotif==="ferie") tot+=ferieMins(dk,e); }
+    return tot; };
+  // Page 1 : récap global — ligne salarié + une sous-ligne par semaine
+  let rows="", gTot=0, gSup=0;
+  list.forEach(e=>{ const st=rangeStats(e,startKey,endKey);
+    gTot+=st.totalWorked; gSup+=st.sup;
+    rows+=`<tr class="emp"><td>${esc(e.matricule||"")}</td><td>${esc(empName(e))}</td><td>${e.contrat?esc(e.contrat)+" h":"—"}</td><td></td><td style="text-align:right;font-weight:bold">${fmtH(st.sup)}</td></tr>`;
+    weeks.forEach(w=>{
+      const tot=weekWorked(e,w), sp=weekSplit(e,tot);
+      rows+=`<tr class="wkline"><td></td><td class="wklbl">↳ ${esc(w.label)}</td><td></td><td style="text-align:right">${fmtH(tot)}</td><td style="text-align:right">${sp.hasContract&&sp.sup>0?"+ "+fmtH(sp.sup):"—"}</td></tr>`;
+    });
+  });
+  // Pages suivantes : détail jour par jour de chaque salarié, sous-total par semaine
+  let pages="";
+  list.forEach(e=>{
+    const st=rangeStats(e,startKey,endKey), pause=parseInt(empPause(e),10)||0;
+    let dayRows="", weekTot=0, curWk=null, n=0;
+    const flushWeek=()=>{ if(curWk===null) return;
+      const sp=weekSplit(e,weekTot);
+      dayRows+=`<tr class="wksub"><td colspan="2">Total semaine</td><td style="text-align:right">${fmtH(weekTot)}${sp.hasContract&&sp.sup>0?` <span class="hs">(dont + ${fmtH(sp.sup)} sup)</span>`:""}</td></tr>`; };
+    for(let d=new Date(start); d<=end && n<800; d.setDate(d.getDate()+1), n++){
+      if(d.getDay()===0) continue;
+      const dk=key(d), wk=key(mondayOf(d));
+      if(wk!==curWk){ flushWeek(); weekTot=0; curWk=wk; }
+      const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      let cell, worked="—", mins=0;
+      if(!p.work && !en.arrStatus){ cell=`<span class="wr-repos">Repos</span>`; }
+      else if(en.arrStatus==="absent"&&en.absMotif==="ferie"){ mins=ferieMins(dk,e); weekTot+=mins; cell=`<span class="wr-fer">Férié — payé</span>`; worked=mins?fmtH(mins):"—"; }
+      else if(en.arrStatus==="absent"){ cell=`<span class="wr-abs">Absent${en.absMotif?" ("+absLabel(en.absMotif)+")":""}</span>`; }
+      else if(en.arrStatus && en.arrTime && en.depTime){ mins=Math.max(0,(toMin(en.depTime)-toMin(en.arrTime))-pause); weekTot+=mins; cell=`${en.arrTime} → ${en.depTime}`; worked=fmtH(mins); }
+      else if(en.arrStatus){ cell=`<span class="wr-partial">Arrivé ${en.arrTime||""}, sortie non pointée</span>`; }
+      else { cell=`<span class="wr-none">Non pointé</span>`; }
+      dayRows+=`<tr><td>${JOURS_C[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString("fr-FR",{month:"short"})}</td><td>${cell}</td><td style="text-align:right">${worked}</td></tr>`;
+    }
+    flushWeek();
+    pages+=`<div class="emp-page">
+      <h2>${esc(e.matricule||"—")} — ${esc(empName(e))}</h2><div class="sub">Détail du ${esc(period)}</div>
+      <table><thead><tr><th>Jour</th><th>Présence</th><th style="text-align:right">Travaillé</th></tr></thead>
+      <tbody>${dayRows}</tbody>
+      <tfoot>
+        <tr><td colspan="2">Contrat hebdomadaire</td><td style="text-align:right">${e.contrat?esc(e.contrat)+" h":"—"}</td></tr>
+        <tr class="hsrow"><td colspan="2">HEURES SUPPLÉMENTAIRES (cumul des semaines)</td><td style="text-align:right">${st.sup>0?"+ "+fmtH(st.sup):"aucune"}</td></tr>
+      </tfoot></table>
+    </div>`;
+  });
+  const win=window.open("","_blank"); if(!win){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rapport — ${esc(period)}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:30px;}h1{font-size:20px;margin:0 0 2px;}h2{font-size:17px;margin:0 0 2px;}.sub{color:#555;margin-bottom:16px;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}th,td{border:1px solid #bbb;padding:7px 9px;text-align:left;}th{background:#eee;}tfoot td{font-weight:bold;background:#f6f6f6;}
+    .hsrow td{color:#b45309;}.wr-repos,.wr-none{color:#999;}.wr-abs{color:#b91c1c;}.wr-partial{color:#b45309;}.wr-fer{color:#0f766e;font-weight:bold;}
+    tr.wksub td{background:#eef2f7;font-weight:bold;font-size:12px;}.hs{color:#b45309;font-weight:normal;}
+    tr.emp td{font-weight:bold;background:#f9fafb;}
+    tr.wkline td{font-size:12px;color:#444;border-top:none;padding:4px 9px;}
+    tr.wkline .wklbl{color:#666;}
+    .emp-page{page-break-before:always;padding-top:6px;}.note{color:#888;font-size:11px;margin-top:10px;}</style></head>
+    <body><h1>Rapport de présence — CB ASSURANCE</h1><div class="sub">Période du ${esc(period)}</div>
+    <table><thead><tr><th>Matricule</th><th>Salarié</th><th>Contrat</th><th>Total réalisé</th><th>Heures sup.</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="3">TOTAL</td><td style="text-align:right">${fmtH(gTot)}</td><td style="text-align:right">${fmtH(gSup)}</td></tr></tfoot></table>
+    <div class="note">Le détail jour par jour de chaque salarié figure dans les pages suivantes. Heures sup calculées semaine par semaine (contrat hebdomadaire).</div>
+    ${pages}
+    </body></html>`);
+  win.document.close(); setTimeout(()=>{try{win.print();}catch(e){}},350);
+}
+function printCustomReport(empId,startKey,endKey){
+  const e=employees.find(x=>x.id===empId); if(!e) return;
+  const start=parseKey(startKey), end=parseKey(endKey), pause=parseInt(empPause(e),10)||0;
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  let rows="", n=0;
+  for(let d=new Date(start); d<=end && n<400; d.setDate(d.getDate()+1), n++){ if(d.getDay()===0) continue; /* pas de dimanche */ const dk=key(d); const p=planned(dk,e.id), rec=(records[dk]&&records[dk][e.id])||{}; let pres, mins=0;
+    if(rec.arrStatus==="absent"&&rec.absMotif==="ferie"){ mins=ferieMins(dk,e); pres="Férié — payé"; }
+    else if(rec.arrStatus==="absent") pres="Absent"+(rec.absMotif?" ("+absLabel(rec.absMotif)+")":"");
+    else if(rec.arrStatus&&rec.arrTime&&rec.depTime){ mins=Math.max(0,(toMin(rec.depTime)-toMin(rec.arrTime))-pause); pres=rec.arrTime+" → "+rec.depTime; } // le pointage réel prime sur le planning
+    else if(rec.arrStatus) pres="Sortie non pointée";
+    else if(!p.work) pres="Repos";
+    else pres="Non pointé";
+    rows+=`<tr><td>${esc(d.toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short"}))}</td><td>${esc(pres)}</td><td style="text-align:right">${mins>0?fmtH(mins):"—"}</td></tr>`;
+  }
+  const st=rangeStats(e,startKey,endKey);
+  const supLine = st.hasContract
+    ? `<tr><td colspan="2">Heures supplémentaires (contrat ${esc(String(e.contrat))} h/sem)</td><td style="text-align:right;font-weight:bold">${fmtH(st.sup)}</td></tr>`
+    : `<tr><td colspan="3" style="font-weight:normal;color:#555;">Renseigne les heures de contrat dans la fiche pour le calcul des heures sup.</td></tr>`;
+  const period=start.toLocaleDateString("fr-FR")+" au "+end.toLocaleDateString("fr-FR");
+  const win=window.open("","_blank"); if(!win){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Relevé ${esc(empName(e))}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;padding:30px;}h1{font-size:20px;margin:0 0 2px;}.sub{color:#555;margin-bottom:16px;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}th,td{border:1px solid #bbb;padding:7px 9px;text-align:left;}th{background:#eee;}tfoot td{font-weight:bold;background:#f6f6f6;}</style></head>
+    <body><h1>${esc(empName(e))}${e.matricule?" — "+esc(e.matricule):""}</h1><div class="sub">Relevé d'heures ${esc(period)}</div>
+    <table><thead><tr><th>Jour</th><th>Présence</th><th>Travaillé</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="2">TOTAL RÉALISÉ</td><td style="text-align:right">${fmtH(st.totalWorked)}</td></tr>${supLine}</tfoot></table>
+    </body></html>`);
+  win.document.close(); setTimeout(()=>{try{win.print();}catch(e){}},350);
+}
+
+/* ----- Bulle : rapports du jour (recherche par date) ----- */
+function renderRapportList(){
+  const wrap=document.getElementById("rapportList");
+  const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const q=norm((document.getElementById("rapSearch")?.value||"").trim());
+  let days=Object.keys(validated).sort().reverse();
+  if(q) days=days.filter(k=>norm(frDate(parseKey(k))).includes(q) || k.includes(q));
+  if(days.length===0){ wrap.innerHTML=`<p class="hint">${q?"Aucun rapport pour cette recherche.":"Aucune journée validée pour l'instant."}</p>`; return; }
+  wrap.innerHTML=days.map(k=>{
+    const v=validated[k], snap=v.snapshot||{rows:[]};
+    let nP=0,nR=0,nA=0; (snap.rows||[]).forEach(r=>{ if(r.arrStatus==="present")nP++; else if(r.arrStatus==="retard")nR++; else if(r.arrStatus==="absent")nA++; });
+    return `<div class="hist-day" onclick="openRapport('${k}')"><div>
+      <div class="d">${frDate(parseKey(k))}</div>
+      <div class="mini"><span class="chip g">✓ ${nP}</span><span class="chip am">⏱ ${nR}</span><span class="chip r">✕ ${nA}</span><span class="rap-signer">✍️ ${escapeHtml(v.signer||"")}</span></div>
+      </div><div style="color:var(--muted);font-size:22px;">›</div></div>`;
+  }).join("");
+}
+function openRapport(dk){
+  const v=validated[dk]; if(!v) return; const snap=v.snapshot||{rows:[]};
+  document.getElementById("rapTitle").textContent=frDate(parseKey(dk));
+  const rows=(snap.rows||[]).map(r=>{
+    const arr = r.arrStatus==="absent" ? `<span class="badge red">Absent${r.absMotif?" — "+absLabel(r.absMotif):""}</span>` :
+                r.arrStatus ? `<span class="badge ${ARR_COLOR[r.arrStatus]||"none"}">${ARR_LABEL[r.arrStatus]||""}${r.arrTime?" "+r.arrTime:""}</span>` : `<span class="badge none">—</span>`;
+    const dep = r.arrStatus==="absent" ? "" : (r.depStatus ? `<span class="badge ${DEP_COLOR[r.depStatus]||"none"}">${DEP_LABEL[r.depStatus]||""}${r.depTime?" "+r.depTime:""}</span>` : `<span class="badge none">—</span>`);
+    const jobs = r.poste==="technicien" ? `<span class="rap-jobs">${r.nbJobs||0} job(s)</span>` : "";
+    return `<div class="detail-row"><span class="dn">${escapeHtml(r.nom)}</span><span class="detail-vals">${arr}${dep}${jobs}</span></div>`;
+  }).join("");
+  document.getElementById("rapBody").innerHTML=`
+    <div class="detail-head">Pointages figés de la journée</div>
+    ${rows||'<p class="hint">Aucun salarié.</p>'}
+    <div class="rap-sign-block"><div class="rap-sign-lbl">Validé par <b>${escapeHtml(v.signer||"")}</b></div>
+      ${v.signature?`<img class="rap-sign-img" src="${v.signature}" alt="signature">`:""}</div>
+    <div class="rap-actions"><button class="btn-export" onclick="printRapport('${dk}')">🖨️ Imprimer / Enregistrer en PDF</button></div>`;
+  document.getElementById("rapportMain").style.display="none";
+  document.getElementById("rapportDetail").style.display="block";
+  window.scrollTo(0,0);
+}
+function backRapport(){ document.getElementById("rapportDetail").style.display="none"; document.getElementById("rapportMain").style.display="block"; }
+function printRapport(dk){
+  const v=validated[dk]; if(!v) return; const snap=v.snapshot||{rows:[]};
+  const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const rowsHtml=(snap.rows||[]).map(r=>{
+    const arr = r.arrStatus==="absent" ? "Absent"+(r.absMotif?" ("+absLabel(r.absMotif)+")":"") : (r.arrStatus?((ARR_LABEL[r.arrStatus]||"")+(r.arrTime?" — "+r.arrTime:"")):"—");
+    const dep = r.arrStatus==="absent" ? "—" : (r.depStatus?((DEP_LABEL[r.depStatus]||"")+(r.depTime?" — "+r.depTime:"")):"—");
+    const jobs = r.poste==="technicien" ? (r.nbJobs||0) : "";
+    const hs = (r.arrStatus!=="absent" && (r.hsMin||0)>0) ? fmtH(r.hsMin) : "—";
+    return `<tr><td>${esc(r.nom)}</td><td>${esc(r.matricule)}</td><td>${esc(arr)}</td><td>${esc(dep)}</td><td style="text-align:center">${esc(hs)}</td><td style="text-align:center">${jobs}</td></tr>`;
+  }).join("");
+  const w=window.open("","_blank"); if(!w){ alert("Autorise les fenêtres pop-up pour imprimer."); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Rapport ${esc(frDate(parseKey(dk)))}</title>
+    <style>body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:26px;} h1{font-size:19px;margin:0 0 2px;} .sub{color:#555;margin-bottom:18px;text-transform:capitalize;}
+    table{width:100%;border-collapse:collapse;font-size:13px;} th,td{border:1px solid #bbb;padding:7px 9px;text-align:left;} th{background:#eee;}
+    .sign{margin-top:30px;font-size:14px;} .sign img{border:1px solid #ccc;border-radius:8px;max-width:320px;max-height:150px;width:auto;height:auto;display:block;margin-top:8px;}</style></head>
+    <body><h1>Rapport de pointage</h1><div class="sub">${esc(frDate(parseKey(dk)))}</div>
+    <table><thead><tr><th>Salarié</th><th>Matricule</th><th>Arrivée</th><th>Sortie</th><th>Heures sup.</th><th>Jobs</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+    <div class="sign">Journée validée par <b>${esc(v.signer)}</b>${v.signature?`<img src="${v.signature}">`:""}</div>
+    </body></html>`);
+  w.document.close(); setTimeout(()=>{ try{w.print();}catch(e){} },350);
+}
+
+/* démarrage */
+boot();
+</script>
+</body>
+</html>
