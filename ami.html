@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<title>Pointage — CB Assurance</title>
+<title>Pointage — CB Assurances</title>
 <meta name="app-build" content="BUILD_2026-11-09_1">
 <style>
   :root{
@@ -1781,7 +1781,7 @@ function actives(){ return employees.filter(e=>!e.archived); }
    ========================================================= */
 async function boot(){
   try{ if(localStorage.getItem("cb_pin_ok")!=="1"){
-    for(;;){ const v=prompt("Code d'accès CB ASSURANCE :"); if(v==="6969"){ localStorage.setItem("cb_pin_ok","1"); break; } alert("Code incorrect."); }
+    for(;;){ const v=prompt("Code d'accès CB ASSURANCES :"); if(v==="6969"){ localStorage.setItem("cb_pin_ok","1"); break; } alert("Code incorrect."); }
   } }catch(e){}
   // Accès direct par l'URL : plus d'écran de connexion.
   try{ await enterApp(); }
@@ -2229,7 +2229,7 @@ function waEmp(id){
   const lines=r.rows.map(x=>`${x.day} : ${x.presence}${x.workedMin>0?" — "+x.worked:""}`).join("\n");
   let body=`Bonjour ${e.prenom||""},\n\nVoici ton relevé de présence pour la semaine ${period} :\n\n${lines}\n\n`;
   if(sp.hasContract){ body+=`Heures contrat (${e.contrat} h) : ${fmtH(sp.normal)}\nHeures supplémentaires : ${fmtH(sp.sup)}\n`; }
-  body+=`Total réalisé : ${fmtH(r.total)}\n\nCB ASSURANCE`;
+  body+=`Total réalisé : ${fmtH(r.total)}\n\nCB ASSURANCES`;
   window.open(`https://wa.me/${num}?text=${encodeURIComponent(body)}`,"_blank");
   waMarkSent(weekKeyOf(),id); renderWeekSign();
 }
@@ -2242,7 +2242,7 @@ function emailEmp(id){
   const lines=r.rows.map(x=>`${x.day} : ${x.presence}${x.workedMin>0?" — "+x.worked:""}`).join("\n");
   let body=`Bonjour ${e.prenom||""},\n\nVoici ton relevé de présence pour la semaine ${period} :\n\n${lines}\n\n`;
   if(sp.hasContract){ body+=`Heures contrat (${e.contrat} h) : ${fmtH(sp.normal)}\nHeures supplémentaires : ${fmtH(sp.sup)}\n`; }
-  body+=`Total réalisé : ${fmtH(r.total)}\n\nCordialement,\nCB ASSURANCE`;
+  body+=`Total réalisé : ${fmtH(r.total)}\n\nCordialement,\nCB ASSURANCES`;
   const subject=`Relevé de présence — ${empName(e)} — semaine ${period}`;
   window.location.href=`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -2346,7 +2346,7 @@ function printWeekRecap(w){
     .hsrow td{color:#b45309;}.wr-repos,.wr-none{color:#999;}.wr-abs{color:#b91c1c;}.wr-partial{color:#b45309;}.wr-fer{color:#0f766e;font-weight:bold;}
     .emp-page{page-break-before:always;padding-top:6px;}.note{color:#888;font-size:11px;margin-top:10px;}
     .sigline{margin-top:14px;font-size:13px;color:#333;display:flex;align-items:center;gap:10px;}</style></head>
-    <body><h1>Récapitulatif des heures supplémentaires — CB ASSURANCE</h1><div class="sub">Semaine ${esc(period)}</div>
+    <body><h1>Récapitulatif des heures supplémentaires — CB ASSURANCES</h1><div class="sub">Semaine ${esc(period)}</div>
     <table><thead><tr><th>Matricule</th><th>Salarié</th><th>Contrat</th><th>Total réalisé</th><th>Heures sup.</th><th>Signature</th></tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td colspan="3">TOTAL</td><td style="text-align:right">${fmtH(gTot)}</td><td style="text-align:right">${fmtH(gSup)}</td><td></td></tr></tfoot></table>
@@ -2456,7 +2456,7 @@ function printWeekPlanningPDF(base){
       .cl{font-size:8px;padding:0 3px;margin-top:1px;}
       .legend{font-size:8.5px;margin-top:4px;}
     }</style></head>
-    <body><h1>Planning de la semaine — CB ASSURANCE</h1><div class="sub">Semaine ${esc(period)} · présences prévues, repos et congés</div>
+    <body><h1>Planning de la semaine — CB ASSURANCES</h1><div class="sub">Semaine ${esc(period)} · présences prévues, repos et congés</div>
     <table><thead><tr><th>Matricule</th><th>Salarié</th>${heads}</tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td colspan="2">Présents prévus</td>${totals}</tr></tfoot></table>
@@ -2549,7 +2549,7 @@ function printCustomReportAll(startKey,endKey){
     tr.wkline td{font-size:12px;color:#444;border-top:none;padding:4px 9px;}
     tr.wkline .wklbl{color:#666;}
     .emp-page{page-break-before:always;padding-top:6px;}.note{color:#888;font-size:11px;margin-top:10px;}</style></head>
-    <body><h1>Rapport de présence — CB ASSURANCE</h1><div class="sub">Période du ${esc(period)}</div>
+    <body><h1>Rapport de présence — CB ASSURANCES</h1><div class="sub">Période du ${esc(period)}</div>
     <table><thead><tr><th>Matricule</th><th>Salarié</th><th>Contrat</th><th>Total réalisé</th><th>Heures sup.</th></tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td colspan="3">TOTAL</td><td style="text-align:right">${fmtH(gTot)}</td><td style="text-align:right">${fmtH(gSup)}</td></tr></tfoot></table>
