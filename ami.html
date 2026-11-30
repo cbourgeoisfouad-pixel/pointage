@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Pointage">
 <meta name="theme-color" content="#1f2937">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="cb-icon.png">
+<link rel="icon" type="image/png" href="cb-icon.png">
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — CB Assurances</title>
@@ -499,6 +499,9 @@
   .sync-badge.ok{background:#dcfce7;color:#15803d;}
   .sync-badge.busy{background:#fef3c7;color:#92400e;}
   .sync-badge.err{background:#fee2e2;color:#b91c1c;}
+  .cb-head{background:#fff;text-align:center;padding:14px 10px 10px;border-bottom:1px solid var(--line);}
+  .cb-head .cb-logo{width:170px;max-width:60%;height:auto;display:block;margin:0 auto;}
+  .cb-head .cb-name{margin-top:6px;font-size:15px;font-weight:800;letter-spacing:.4px;color:#1e3a8a;text-transform:uppercase;}
   .upd-banner{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:960;background:#1d4ed8;color:#fff;font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;}
   .upd-banner button{background:#fff;color:#1d4ed8;border:none;border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;cursor:pointer;}
   .es-table .es-num{text-align:right;white-space:nowrap;font-weight:700;}
@@ -533,6 +536,12 @@
   <div class="brand" id="brand">Page 1</div>
   <div class="desktop-tabs" id="desktopTabs"></div>
   <button class="logout-btn" id="logoutBtn" onclick="doLogout()" title="Se déconnecter" style="display:none;">Déconnexion</button>
+</div>
+
+<!-- ===================== BANDEAU CB ASSURANCES ===================== -->
+<div class="cb-head">
+  <img src="cb-logo.png" alt="CB Assurances" class="cb-logo">
+  <div class="cb-name">Charles BOURGEOIS ASSURANCE</div>
 </div>
 
 <!-- tiroir mobile -->
