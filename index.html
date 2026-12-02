@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-11-09_1">
+<meta name="app-build" content="BUILD_2026-12-02_1">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -2403,6 +2403,42 @@ function printWeekPlanningPDF(base){
       }
     }
   })();
+  // 🍽 Pauses déjeuner — 4 créneaux de 45 min : 12h00, 12h45, 13h30, 14h15 (dernier départ 14h15).
+  // Aspirateur : jamais deux en même temps → un seul par créneau, 0106 puis 0007 ouvrent quand ils sont présents.
+  // Finition : répartis en groupes équilibrés sur les 4 créneaux, 0116 et 0100 partent toujours en premier.
+  // Durée = celle de la fiche salarié (45 min par défaut). Repos, congés, maladie, école exclus.
+  const PAUSE_FIRST_ASP=["0106","0007"], PAUSE_FIRST_FIN=["0116","0100"];
+  const SLOT0=720, SLOTN=4;
+  const fmtHM=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+  const pauses={};
+  days.forEach(d=>{
+    const dk=key(d), map={};
+    const cmpM=(a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true});
+    const pr=P=>e=>{ const i=P.indexOf(String(e.matricule||"")); return i<0?9:i; };
+    const okDay=e=>{ const p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      return p.work && toMin(p.arr)!=null && toMin(p.dep)!=null && toMin(p.arr)<=720 && toMin(p.dep)>=780 && en.arrStatus!=="absent"; };
+    const slotOf=(s,e)=>{ const du=parseInt(empPause(e),10)||45; const t=SLOT0+s*45; return fmtHM(t)+"-"+fmtHM(t+du); };
+    // Aspirateur : un par créneau, chacun leur tour
+    const pa=pr(PAUSE_FIRST_ASP);
+    list.filter(e=>posteOf(e)==="aspirateur" && okDay(e))
+      .sort((a,b)=>pa(a)-pa(b)||cmpM(a,b))
+      .forEach((e,i)=>{ map[e.id]=slotOf(Math.min(i,SLOTN-1),e); });
+    // Finition : groupes équilibrés sur les 4 créneaux
+    const pf=pr(PAUSE_FIRST_FIN);
+    const fin=list.filter(e=>posteOf(e)==="finition" && okDay(e)).sort((a,b)=>pf(a)-pf(b)||cmpM(a,b));
+    if(fin.length){
+      const nPrio=fin.filter(e=>pf(e)<9).length;
+      const base=Math.floor(fin.length/SLOTN), ext=fin.length%SLOTN;
+      const sizes=[]; for(let s=0;s<SLOTN;s++) sizes.push(base+(s<ext?1:0));
+      if(sizes[0]<nPrio){ // les prioritaires occupent seuls le 1er créneau
+        sizes[0]=nPrio; const rest=fin.length-nPrio, b2=Math.floor(rest/(SLOTN-1)), e2=rest%(SLOTN-1);
+        for(let s=1;s<SLOTN;s++) sizes[s]=b2+((s-1)<e2?1:0);
+      }
+      let i=0;
+      for(let s=0;s<SLOTN;s++) for(let k=0;k<sizes[s]&&i<fin.length;k++,i++) map[fin[i].id]=slotOf(s,fin[i]);
+    }
+    pauses[dk]=map;
+  });
   const counts=days.map(()=>0);
   let rows="", lastPoste=null, catLabel="", catCounts=days.map(()=>0);
   const flushCat=()=>{ if(lastPoste===null) return;
@@ -2421,7 +2457,8 @@ function printWeekPlanningPDF(base){
       counts[i]++; catCounts[i]++;
       let clean=cleaners[dk]===e.id?`<div class="cl">🧹 9h00-9h15</div>`:"";
       if(cleanersEve[dk]===e.id) clean+=`<div class="cl cl-eve">🧹 17h45-18h00</div>`;
-      return `<td>${esc(p.arr||"—")} – ${esc(p.dep||"—")}${clean}</td>`;
+      const pz=(pauses[dk]&&pauses[dk][e.id])?`<span class="pz">🍽 ${pauses[dk][e.id]}</span>`:"";
+      return `<td><div class="cw"><span>${esc(p.arr||"—")} – ${esc(p.dep||"—")}</span>${pz}</div>${clean}</td>`;
     }).join("");
     rows+=`<tr><td>${esc(e.matricule||"")}</td><td class="nm">${esc(empName(e))}</td>${cells}</tr>`;
   });
@@ -2440,6 +2477,8 @@ function printWeekPlanningPDF(base){
     tr.sub td{background:#e5e7eb;font-weight:bold;font-size:11px;}
     .cl{margin-top:3px;font-size:10px;font-weight:bold;color:#92400e;background:#fef3c7;border-radius:6px;padding:1px 4px;display:inline-block;}
     .cl-eve{color:#3730a3;background:#e0e7ff;}
+    .cw{display:flex;justify-content:space-between;align-items:center;gap:4px;}
+    .pz{font-size:10px;font-weight:bold;color:#b45309;white-space:nowrap;}
     .legend{margin-top:10px;font-size:11px;color:#555;}
     tfoot td{font-weight:bold;background:#f6f6f6;}
     @page{size:A4 landscape;margin:8mm;}
@@ -2451,13 +2490,15 @@ function printWeekPlanningPDF(base){
       tr.grp td,tr.sub td{padding:2px 5px;font-size:9px;}
       td.nm{font-size:9.5px;}
       .cl{font-size:8px;padding:0 3px;margin-top:1px;}
+      .cw{gap:2px;}
+      .pz{font-size:7.5px;}
       .legend{font-size:8.5px;margin-top:4px;}
     }</style></head>
     <body><h1>Planning de la semaine — US CAR WASH</h1><div class="sub">Semaine ${esc(period)} · présences prévues, repos et congés</div>
     <table><thead><tr><th>Matricule</th><th>Salarié</th>${heads}</tr></thead>
     <tbody>${rows}</tbody>
     <tfoot><tr><td colspan="2">Présents prévus</td>${totals}</tr></tfoot></table>
-    <div class="legend">🧹 = nettoyage de l'espace de pause et des toilettes. Chaque jour de 9h00 à 9h15 (rotation entre les salariés commençant à 9h) et le samedi de 17h45 à 18h00 (priorité à ceux qui ne commencent jamais à 9h). Rotation automatique — repos, congés et arrêts maladie exclus.</div>
+    <div class="legend">🧹 = nettoyage de l'espace de pause et des toilettes. Chaque jour de 9h00 à 9h15 (rotation entre les salariés commençant à 9h) et le samedi de 17h45 à 18h00 (priorité à ceux qui ne commencent jamais à 9h). Rotation automatique — repos, congés et arrêts maladie exclus.<br>🍽 = pause déjeuner — 4 créneaux : 12h00, 12h45, 13h30, 14h15 (durée de la fiche salarié, 45 min par défaut). Aspirateur : jamais deux en même temps, chacun leur tour (0106 puis 0007 en premier). Finition : groupes répartis sur les 4 créneaux, 0116 et 0100 partent toujours en premier.</div>
     </body></html>`);
   win.document.close(); setTimeout(()=>{try{win.print();}catch(e){}},350);
 }
