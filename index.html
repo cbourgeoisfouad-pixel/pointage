@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-02_1">
+<meta name="app-build" content="BUILD_2026-12-03_1">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -2420,9 +2420,14 @@ function printWeekPlanningPDF(base){
     const slotOf=(s,e)=>{ const du=parseInt(empPause(e),10)||45; const t=SLOT0+s*45; return fmtHM(t)+"-"+fmtHM(t+du); };
     // Aspirateur : un par créneau, chacun leur tour
     const pa=pr(PAUSE_FIRST_ASP);
-    list.filter(e=>posteOf(e)==="aspirateur" && okDay(e))
-      .sort((a,b)=>pa(a)-pa(b)||cmpM(a,b))
-      .forEach((e,i)=>{ map[e.id]=slotOf(Math.min(i,SLOTN-1),e); });
+    const aspS=list.filter(e=>posteOf(e)==="aspirateur" && okDay(e)).sort((a,b)=>pa(a)-pa(b)||cmpM(a,b));
+    const slotIdx={};
+    aspS.forEach((e,i)=>{ slotIdx[e.id]=Math.min(i,SLOTN-1); });
+    // 0113 et 0106 : horaires de déjeuner inversés quand les deux sont présents (demande du 03/12/2026)
+    const idOf=m=>{ const x=aspS.find(e=>String(e.matricule||"")===m); return x?x.id:null; };
+    const sA=idOf("0113"), sB=idOf("0106");
+    if(sA&&sB){ const t=slotIdx[sA]; slotIdx[sA]=slotIdx[sB]; slotIdx[sB]=t; }
+    aspS.forEach(e=>{ map[e.id]=slotOf(slotIdx[e.id],e); });
     // Finition : groupes équilibrés sur les 4 créneaux
     const pf=pr(PAUSE_FIRST_FIN);
     const fin=list.filter(e=>posteOf(e)==="finition" && okDay(e)).sort((a,b)=>pf(a)-pf(b)||cmpM(a,b));
