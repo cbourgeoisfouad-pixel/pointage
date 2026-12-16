@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-16_1">
+<meta name="app-build" content="BUILD_2026-12-16_2">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -367,6 +367,9 @@
   .vb-btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:800;cursor:pointer;}
   .vb-link{background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px;}
   .vb-modif{color:#b45309;}
+  .allout-wrap{margin:0 12px 12px;}
+  .allout-btn{width:100%;background:var(--green,#15803d);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(21,128,61,.25);}
+  .allout-n{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 10px;font-size:13px;}
   #list.locked .person{pointer-events:none;opacity:.7;}
   .val-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px;}
   .val-field select{border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);background:#fff;}
@@ -1212,7 +1215,14 @@ function renderHome(){
   const reposTodo=[], reposDone=[];
   repos.forEach(e=>{ (dayDone(records[dk]&&records[dk][e.id])?reposDone:reposTodo).push(e); });
   notDone.sort(byArr); done.sort(byArr);
-  if(notDone.length) html+=`<div class="section-banner todo">👇 À pointer · par ordre d'arrivée</div>`+notDone.map(e=>card(dk,e,false)).join("");
+  if(notDone.length) html+=`<div class="section-banner todo">👇 À pointer · par ordre d'arrivée</div>`;
+  // « Tous partis à l'heure » : visible quand toutes les arrivées du matin sont renseignées
+  // et qu'il reste des sorties à pointer — ne touche que les sorties encore vides.
+  const arrOk=e=>{ const en=(records[dk]&&records[dk][e.id])||{}; return en.arrStatus==="absent" ? !!en.absMotif : !!en.arrStatus; };
+  const depCand=working.filter(e=>{ const en=(records[dk]&&records[dk][e.id])||{}; return (en.arrStatus==="present"||en.arrStatus==="retard") && !en.depStatus; });
+  if(!isVal && working.length>0 && working.every(arrOk) && depCand.length)
+    html+=`<div class="allout-wrap"><button class="allout-btn" onclick="allPartis()">🏁 Tous partis à l'heure <span class="allout-n">${depCand.length}</span></button></div>`;
+  if(notDone.length) html+=notDone.map(e=>card(dk,e,false)).join("");
   if(reposTodo.length) html+=`<div class="section-banner rest">😴 Repos · à confirmer</div>`+reposTodo.map(e=>card(dk,e,false)).join("");
   const allDone=done.concat(reposDone);
   if(allDone.length) html+=`<div class="section-banner done">✓ Journée terminée</div>`+allDone.map(e=>card(dk,e,false)).join("");
@@ -1333,6 +1343,23 @@ function okRetard(id){
   // l'arrivée ne fait pas descendre : mise à jour sur place
   const e=employees.find(x=>x.id===id), personEl=sel?sel.closest(".person"):null;
   if(personEl) personEl.innerHTML=cardInner(dk,e); else renderHome();
+}
+// « Tous partis à l'heure » : sortie = heure prévue pour tous ceux arrivés (présent/retard) sans sortie pointée
+function allPartis(){
+  const dk=key(viewDate); if(dayLocked(dk)) return;
+  const lst=activesOn(dk).filter(e=>{
+    if(!planned(dk,e.id).work) return false;
+    const en=recEntry(dk,e.id);
+    return (en.arrStatus==="present"||en.arrStatus==="retard") && !en.depStatus;
+  });
+  if(!lst.length) return;
+  if(!confirm("Marquer "+lst.length+" salarié"+(lst.length>1?"s":"")+" « parti à l'heure prévue » ?\n\nLes sorties déjà pointées ne sont pas touchées.")) return;
+  lst.forEach(e=>{
+    const en=recEntry(dk,e.id), p=planned(dk,e.id);
+    en.depStatus="parti"; en.depTime=p.dep||""; en.hsMin=0;
+    pushRec(dk,e.id);
+  });
+  renderHome();
 }
 function markDep(id,status,btn){
   const dk=key(viewDate), en=recEntry(dk,id), p=planned(dk,id);
