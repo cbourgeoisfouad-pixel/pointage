@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-16_2">
+<meta name="app-build" content="BUILD_2026-12-16_3">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -2406,7 +2406,8 @@ function printWeekPlanningPDF(base){
   });
   if(!list.length){ alert("Aucun salarié actif cette semaine."); return; }
   // 🧹 Nettoyage — deux rotations automatiques, reconduites sans fin (repos/congés/maladie exclus) :
-  //  · chaque jour 9h00-9h15 : parmi les présents qui commencent à 9h, celui qui a eu le moins de tours
+  //  · chaque jour 9h00-9h15 : vrai tour de rôle parmi les présents qui commencent à 9h — celui dont le
+  //    dernier tour est le plus ancien passe, puis retourne en fin de file (un retour de congé = un seul tour)
   //  · le samedi 17h45-18h00 : priorité à ceux qui ne commencent JAMAIS à 9h (ils n'ont pas le créneau du matin)
   const cleaners={}, cleanersEve={};
   (()=>{
@@ -2428,14 +2429,14 @@ function printWeekPlanningPDF(base){
       const dk=key(d);
       const em=eligMorning(dk);
       if(em.length){
-        em.sort((a,b)=>(nT[a.id]||0)-(nT[b.id]||0)||(lT[a.id]||0)-(lT[b.id]||0)||cmpMat(a,b));
+        em.sort((a,b)=>(lT[a.id]||0)-(lT[b.id]||0)||cmpMat(a,b)); // tour le plus ancien d'abord
         const c=em[0]; nT[c.id]=(nT[c.id]||0)+1; lT[c.id]=n+1; cleaners[dk]=c.id;
       }
       if(d.getDay()===6){
         let ev=eligEve(dk).filter(e=>e.id!==cleaners[dk]); // pas 2 corvées le même jour
         if(!ev.length) ev=eligEve(dk);
         if(ev.length){
-          ev.sort((a,b)=>(starts9(a)?1:0)-(starts9(b)?1:0)||(nE[a.id]||0)-(nE[b.id]||0)||(lE[a.id]||0)-(lE[b.id]||0)||cmpMat(a,b));
+          ev.sort((a,b)=>(starts9(a)?1:0)-(starts9(b)?1:0)||(lE[a.id]||0)-(lE[b.id]||0)||cmpMat(a,b)); // tour le plus ancien d'abord
           const c=ev[0]; nE[c.id]=(nE[c.id]||0)+1; lE[c.id]=n+1; cleanersEve[dk]=c.id;
         }
       }

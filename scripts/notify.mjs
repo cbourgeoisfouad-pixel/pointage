@@ -92,14 +92,14 @@ if (slot === "menage") {
     const em = eligMorning(dk);
     let mId = null;
     if (em.length) {
-      em.sort((a, b) => (nT[a.id] || 0) - (nT[b.id] || 0) || (lT[a.id] || 0) - (lT[b.id] || 0) || cmpMat(a, b));
+      em.sort((a, b) => (lT[a.id] || 0) - (lT[b.id] || 0) || cmpMat(a, b)); // tour le plus ancien d'abord
       const c = em[0]; nT[c.id] = (nT[c.id] || 0) + 1; lT[c.id] = n + 1; mId = c.id;
     }
     if (d.getDay() === 6) {
       let ev = eligEve(dk).filter(e => e.id !== mId);
       if (!ev.length) ev = eligEve(dk);
       if (ev.length) {
-        ev.sort((a, b) => (starts9(a) ? 1 : 0) - (starts9(b) ? 1 : 0) || (nE[a.id] || 0) - (nE[b.id] || 0) || (lE[a.id] || 0) - (lE[b.id] || 0) || cmpMat(a, b));
+        ev.sort((a, b) => (starts9(a) ? 1 : 0) - (starts9(b) ? 1 : 0) || (lE[a.id] || 0) - (lE[b.id] || 0) || cmpMat(a, b)); // tour le plus ancien d'abord
         const c = ev[0]; nE[c.id] = (nE[c.id] || 0) + 1; lE[c.id] = n + 1;
         if (dk === targetKey) eveId = c.id;
       }
