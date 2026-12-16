@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-09_1">
+<meta name="app-build" content="BUILD_2026-12-16_1">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -366,6 +366,7 @@
   .valid-banner.done{background:#eef2ff;border:1px solid var(--primary);color:#1e3a8a;}
   .vb-btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:800;cursor:pointer;}
   .vb-link{background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px;}
+  .vb-modif{color:#b45309;}
   #list.locked .person{pointer-events:none;opacity:.7;}
   .val-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px;}
   .val-field select{border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);background:#fff;}
@@ -1180,7 +1181,7 @@ function renderHome(){
   let banner="";
   if(isVal){
     const v=validated[dk];
-    banner=`<div class="valid-banner done">✓ Journée validée${v.signer?` par <b>${escapeHtml(v.signer)}</b>`:""} <button class="vb-link" onclick="goPage(5)">Voir le rapport</button></div>`;
+    banner=`<div class="valid-banner done">✓ Journée validée${v.signer?` par <b>${escapeHtml(v.signer)}</b>`:""} <span><button class="vb-link" onclick="goPage(5)">Voir le rapport</button> <button class="vb-link vb-modif" onclick="reopenDay('${dk}')">✎ Modif</button></span></div>`;
   } else if(all.length>0 && all.every(e=>dayDone(records[dk]&&records[dk][e.id]))){
     banner=`<div class="valid-banner ready"><div>✅ <b>Journée complète</b> — tout le monde est pointé.</div><button class="vb-btn" onclick="openValidate()">✍️ Signer la journée</button></div>`;
   }
@@ -1877,6 +1878,16 @@ function respOptions(selected){
   return responsables.map(r=>`<option value="${escapeAttr(r.name)}" ${selected===r.name?"selected":""}>${escapeHtml(r.name)}</option>`).join("");
 }
 function dayLocked(dk){ return !!validated[dk]; }
+// « ✎ Modif » : rouvre une journée validée — supprime son rapport signé pour pouvoir corriger puis re-signer
+async function reopenDay(dk){
+  if(!validated[dk]) return;
+  if(!confirm("Rouvrir cette journée ?\n\nLe rapport signé de la journée sera supprimé. Tu pourras modifier les horaires des salariés, puis signer de nouveau.")) return;
+  const {error}=await trackWrite(sb.from("validations").delete().eq("date",dk));
+  if(error){ alert("Impossible de rouvrir la journée : "+error.message); return; }
+  delete validated[dk];
+  saveCache();
+  renderHome();
+}
 function buildSnapshot(dk){
   const rows=[];
   employees.filter(e=>bornBy(e,dk)).forEach(e=>{ const p=planned(dk,e.id); const en=(records[dk]&&records[dk][e.id])||{}; if(!p.work && !en.arrStatus) return; // archivés inclus s'ils ont pointé ce jour-là
