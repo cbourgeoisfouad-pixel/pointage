@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-17_1">
+<meta name="app-build" content="BUILD_2026-12-17_2">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -246,6 +246,8 @@
   .wk td .cell .a{color:var(--ink);}
   .wk td .cell span:last-child{color:var(--muted);}
   .wk td .cell.repos{color:var(--muted);font-weight:600;background:#f7f8fa;}
+  .wk td .cell.fermee{background:#1f2937;color:#fff;font-weight:800;letter-spacing:.5px;cursor:default;}
+  .ferme-banner{background:#1f2937;color:#fff;border-radius:14px;padding:14px 16px;font-weight:800;text-align:center;font-size:16px;letter-spacing:1.5px;margin:12px;}
   .wk td .cell.ovr{border-color:var(--blue);background:var(--blue-bg);}
   .wk td .cell.abs-ec{color:#6d28d9;background:#f5f3ff;border-color:#ddd6fe;font-weight:700;font-size:11px;}
   .wk td .cell.abs-cg{color:#b91c1c;background:#fdf2f2;border-color:#fecaca;font-weight:700;font-size:11px;}
@@ -1141,7 +1143,10 @@ function frDate(d){ return d.toLocaleDateString("fr-FR",{weekday:"long",day:"num
 function isToday(d){ return key(d)===key(startOfToday()); }
 function toMin(t){ if(!t||t.indexOf(":")<0) return null; const [h,m]=t.split(":").map(Number); return h*60+m; }
 
+// Fermetures exceptionnelles : personne ne travaille, l'appli et le planning affichent « FERMÉ »
+const JOURS_FERMES={"2027-01-02":1};
 function planned(dk,id){
+  if(JOURS_FERMES[dk]) return {work:false,arr:"",dep:""};
   const t=templates[id];
   if(t && t.since && key(mondayOf(parseKey(dk)))<t.since) return {work:false,arr:"",dep:""}; // avant l'arrivée du salarié
   if(t && t.until && dk>t.until) return {work:false,arr:"",dep:""}; // après la sortie des effectifs
@@ -1216,7 +1221,7 @@ function renderHome(){
       </div>
     </div>
   </div>`;
-  let html=stats+banner;
+  let html=(JOURS_FERMES[dk]?`<div class="ferme-banner">🔒 FERMÉ — fermeture exceptionnelle</div>`:"")+stats+banner;
   const byArr=(a,b)=>{ const ta=toMin(planned(dk,a.id).arr), tb=toMin(planned(dk,b.id).arr); return (ta==null?9999:ta)-(tb==null?9999:tb); };
   const notDone=[], done=[];
   working.forEach(e=>{ (dayDone(records[dk]&&records[dk][e.id])?done:notDone).push(e); });
@@ -1737,6 +1742,7 @@ function renderWeek(){
       if(en.arrStatus==="absent"&&en.absMotif==="conge") return `<td><div class="cell abs-cg" onclick="openSchedule('${e.id}','${dk}')">🏖️<br>Congé</div></td>`;
       if(en.arrStatus==="absent"&&en.absMotif==="maladie") return `<td><div class="cell abs-cg" onclick="openSchedule('${e.id}','${dk}')">🤒<br>Maladie</div></td>`;
       if(en.arrStatus==="absent"&&en.absMotif==="ferie") return `<td><div class="cell abs-fer" onclick="openSchedule('${e.id}','${dk}')">📅<br>Férié</div></td>`;
+      if(JOURS_FERMES[dk]) return `<td><div class="cell fermee">FERMÉ</div></td>`;
       if(!p.work) return `<td><div class="cell repos ${ovr?"ovr":""}" onclick="openSchedule('${e.id}','${dk}')">Repos</div></td>`;
       return `<td><div class="cell ${ovr?"ovr":""}" onclick="openSchedule('${e.id}','${dk}')"><span class="a">${p.arr||"—"}</span><span>${p.dep||"—"}</span></div></td>`;
     }).join("");
@@ -2544,6 +2550,7 @@ function printWeekPlanningPDF(base){
       rows+=`<tr class="grp"><td colspan="${2+days.length}">${esc(catLabel)}</td></tr>`; lastPoste=po; }
     const cells=days.map((d,i)=>{
       const dk=key(d), p=planned(dk,e.id), en=(records[dk]&&records[dk][e.id])||{};
+      if(JOURS_FERMES[dk]) return `<td class="fm">FERMÉ</td>`;
       if(en.arrStatus==="absent"&&en.absMotif==="conge") return `<td class="cg">Congé</td>`;
       if(en.arrStatus==="absent"&&en.absMotif==="maladie") return `<td class="cg">Maladie</td>`;
       if(en.arrStatus==="absent"&&en.absMotif==="formation") return `<td class="ec">🎓 École</td>`;
@@ -2568,6 +2575,7 @@ function printWeekPlanningPDF(base){
     td.rp{color:#1d4ed8;background:#eff6ff;font-weight:bold;}td.cg{color:#b91c1c;background:#fdf2f2;font-weight:bold;}
     td.ec{color:#6d28d9;background:#f5f3ff;font-weight:bold;}
     td.fer{color:#0f766e;background:#f0fdfa;font-weight:bold;}
+    td.fm{color:#fff;background:#4b5563;font-weight:bold;letter-spacing:1px;}
     tr.grp td{background:#1f2937;color:#fff;font-weight:bold;text-align:left;text-transform:uppercase;letter-spacing:.5px;font-size:11px;padding:5px 8px;}
     tr.sub td{background:#e5e7eb;font-weight:bold;font-size:11px;}
     .cl{margin-top:3px;font-size:10px;font-weight:bold;color:#92400e;background:#fef3c7;border-radius:6px;padding:1px 4px;display:inline-block;}
