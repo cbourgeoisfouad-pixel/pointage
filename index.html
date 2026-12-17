@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-16_3">
+<meta name="app-build" content="BUILD_2026-12-17_1">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -370,6 +370,9 @@
   .allout-wrap{margin:0 12px 12px;}
   .allout-btn{width:100%;background:var(--green,#15803d);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(21,128,61,.25);}
   .allout-n{background:rgba(255,255,255,.25);border-radius:999px;padding:1px 10px;font-size:13px;}
+  .cu-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;margin:8px 0;cursor:pointer;font-size:14px;}
+  .cu-row b{color:#b45309;white-space:nowrap;}
+  .es-next-btn{width:100%;margin:10px 0 4px;}
   #list.locked .person{pointer-events:none;opacity:.7;}
   .val-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:12px;}
   .val-field select{border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-weight:600;color:var(--ink);background:#fff;}
@@ -649,6 +652,11 @@
     <div class="rap-bulle">
       <div class="rap-bulle-title">✍️ À faire signer — semaine ci-dessus</div>
       <div id="weekSignList"></div>
+    </div>
+    <div class="rap-bulle">
+      <div class="rap-bulle-title">⏰ Retards de signature par salarié</div>
+      <label class="cust-field">Salarié<select id="catchupEmp" onchange="renderCatchup()"></select></label>
+      <div id="catchupList"></div>
     </div>
     <div class="rap-bulle">
       <div class="rap-bulle-title">📊 Récapitulatifs hebdomadaires (heures sup)</div>
@@ -2085,6 +2093,36 @@ function renderWeekSign(){
       <button class="ws-status ${signed?"ok":""}" onclick="openEmpSign('${e.id}')">${signed?"✓ Signé":"À signer"}</button>
     </div>`;
   }).join("");
+  renderCatchup();
+}
+/* ----- Retards de signature par salarié ----- */
+function unsignedWeeksOf(id){
+  const curWeek=key(mondayOf(startOfToday())), out=[];
+  for(let ws=mondayOf(parseKey("2026-08-24")), n=0; n<160; ws.setDate(ws.getDate()+7), n++){
+    const wk=key(ws); if(wk>=curWeek) break;
+    if(weekSigs[wk] && weekSigs[wk][id]) continue;
+    if(weekParticipants(wk).some(e=>e.id===id)) out.push(wk);
+  }
+  return out;
+}
+function cuLabel(wk){
+  const ws=parseKey(wk), last=new Date(ws); last.setDate(ws.getDate()+5);
+  const mo=d=>d.toLocaleDateString("fr-FR",{month:"short"});
+  return "Semaine du "+ws.getDate()+(ws.getMonth()===last.getMonth()?"":" "+mo(ws))+" au "+last.getDate()+" "+mo(last);
+}
+function renderCatchup(){
+  const sel=document.getElementById("catchupEmp"), cont=document.getElementById("catchupList");
+  if(!sel||!cont) return;
+  const prev=sel.value;
+  const pend={};
+  actives().forEach(e=>{ const w=unsignedWeeksOf(e.id); if(w.length) pend[e.id]=w; });
+  const lst=actives().filter(e=>pend[e.id]).sort((a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true}));
+  if(!lst.length){ sel.innerHTML=`<option value="">—</option>`; cont.innerHTML=`<p class="hint">✓ Personne n'a de relevé en retard.</p>`; return; }
+  sel.innerHTML=`<option value="">— Choisir un salarié —</option>`+lst.map(e=>`<option value="${e.id}"${e.id===prev?" selected":""}>${escapeHtml(empName(e))} — ${pend[e.id].length} relevé${pend[e.id].length>1?"s":""}</option>`).join("");
+  const id=sel.value;
+  if(!id){ cont.innerHTML=`<p class="hint">Choisis un salarié pour voir tous les relevés qu'il doit signer.</p>`; return; }
+  cont.innerHTML=(pend[id]||[]).map(wk=>`<div class="cu-row" onclick="gotoWeekSign('${wk}','${id}')"><span>${cuLabel(wk)}</span><b>À signer →</b></div>`).join("")
+    ||`<p class="hint">✓ Plus rien à signer pour ce salarié.</p>`;
 }
 function empSignDocHTML(e,editable){
   const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
@@ -2148,11 +2186,18 @@ function clearEmpSignDay(dk){
 function openEmpSign(id){
   empSignId=id; const e=employees.find(x=>x.id===id); if(!e) return;
   const wk=weekKeyOf(), sig=weekSigs[wk] && weekSigs[wk][id];
+  // enchaînement : s'il reste d'autres relevés à signer pour ce salarié, proposer le suivant
+  let nextBtn="";
+  if(sig){
+    const nxt=unsignedWeeksOf(id).filter(w=>w!==wk);
+    if(nxt.length) nextBtn=`<button class="ov-save es-next-btn" onclick="gotoWeekSign('${nxt[0]}','${id}')">✍️ ${cuLabel(nxt[0])} à signer (${nxt.length} restant${nxt.length>1?"s":""}) →</button>`;
+  }
   let section;
   if(sig){
     const dt=sig.signed_at?`le ${new Date(sig.signed_at).toLocaleDateString("fr-FR")} à ${new Date(sig.signed_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`:"";
     section=`
       <div class="es-signed">✓ Relevé déjà signé ${dt} — non modifiable</div>
+      ${nextBtn}
       <div class="es-sigshow">
         <div><div class="val-sig-lbl">Signature du salarié</div>${sig.signature?`<img class="rap-sign-img" src="${sig.signature}">`:"—"}</div>
         <div><div class="val-sig-lbl">Le responsable${sig.responsable?` (${escapeHtml(sig.responsable)})`:""}</div>${sig.respSignature?`<img class="rap-sign-img" src="${sig.respSignature}">`:"—"}</div>
