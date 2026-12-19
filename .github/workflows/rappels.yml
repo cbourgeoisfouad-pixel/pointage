@@ -1,15 +1,11 @@
 name: Rappels Pointage
-# Notification push : 8h30 (sauf dimanche) et 19h30, heure de Paris.
-# Les crons sont en UTC : on lance aux deux heures possibles (été/hiver)
-# et le script ne poursuit que si l'heure de Paris correspond.
+# Notifications push du Pointage. AUCUN cron GitHub : les crons « schedule » de ce
+# compte partent avec 1 à 8 h de retard (constaté déc. 2026), inutilisable.
+# C'est le Mac de Charles qui déclenche (launchd → ~/.pointage-build/notifs_dispatch.sh
+# → workflow_dispatch, départ immédiat) : 8h30 matin, 8h45 ménage,
+# 11h38/12h23/13h08/13h53 pauses déjeuner, 19h30 soir.
+# Le script scripts/notify.mjs revérifie l'heure de Paris et ignore les retards.
 on:
-  schedule:
-    - cron: "30 6 * * 1-6"   # 8h30 Paris (été)
-    - cron: "30 7 * * 1-6"   # 8h30 Paris (hiver)
-    - cron: "45 6 * * 1-6"   # 8h45 Paris (été) — ménage du jour
-    - cron: "45 7 * * 1-6"   # 8h45 Paris (hiver) — ménage du jour
-    - cron: "30 17 * * *"    # 19h30 Paris (été)
-    - cron: "30 18 * * *"    # 19h30 Paris (hiver)
   workflow_dispatch:
     inputs:
       slot:
@@ -30,21 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Déterminer le créneau
-        id: slot
-        run: |
-          if [ -n "${{ github.event.inputs.slot }}" ]; then
-            echo "slot=${{ github.event.inputs.slot }}" >> "$GITHUB_OUTPUT"
-          else
-            H=$(TZ=Europe/Paris date +%H); M=$(TZ=Europe/Paris date +%M)
-            if [ "$H" -ge 12 ]; then echo "slot=soir" >> "$GITHUB_OUTPUT"
-            elif [ "$M" -ge 40 ]; then echo "slot=menage" >> "$GITHUB_OUTPUT"
-            else echo "slot=matin" >> "$GITHUB_OUTPUT"; fi
-          fi
       - name: Envoyer les rappels
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
-          SLOT: ${{ steps.slot.outputs.slot }}
+          SLOT: ${{ github.event.inputs.slot }}
           PAUSE_TARGET: ${{ github.event.inputs.target }}
           FORCE: ${{ github.event.inputs.force }}
         run: |

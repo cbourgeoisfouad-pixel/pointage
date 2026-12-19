@@ -8,13 +8,17 @@ const VAPID_PUBLIC = "BMhHWkoLsnsWEMrJZ0D6G9B6Qy8GCvXZ0Cnngug95dB6FXmu1MI_L2l7oZ
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
 if (!VAPID_PRIVATE) { console.error("VAPID_PRIVATE_KEY manquant"); process.exit(1); }
 
-// --- Garde-fou horaire (les crons GitHub sont en UTC, Paris change d'heure) ---
+// --- Garde-fou horaire ---
+// Déclenché par le Mac de Charles (launchd → workflow_dispatch, à l'heure pile).
+// Si le Mac se réveille en retard, launchd rattrape le tir une fois : on accepte
+// donc une fenêtre large, et on ignore ce qui arrive vraiment trop tard.
 const paris = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Paris" }));
 const hour = paris.getHours(), day = paris.getDay(); // 0 = dimanche
-const slot = process.env.SLOT; // "matin" ou "soir"
-if (slot === "matin" && (hour !== 8 || day === 0)) { console.log(`skip (matin) h=${hour} d=${day}`); process.exit(0); }
-if (slot === "soir" && hour !== 19) { console.log(`skip (soir) h=${hour}`); process.exit(0); }
-if (slot === "menage" && (hour !== 8 || day === 0) && process.env.FORCE !== "1") { console.log(`skip (menage) h=${hour} d=${day}`); process.exit(0); }
+const slot = process.env.SLOT; // "matin", "menage", "pause" ou "soir"
+const F = process.env.FORCE === "1";
+if (slot === "matin" && (hour < 8 || hour > 11 || day === 0) && !F) { console.log(`skip (matin) h=${hour} d=${day}`); process.exit(0); }
+if (slot === "soir" && (hour < 19 || hour > 22) && !F) { console.log(`skip (soir) h=${hour}`); process.exit(0); }
+if (slot === "menage" && (hour < 8 || hour > 11 || day === 0) && !F) { console.log(`skip (menage) h=${hour} d=${day}`); process.exit(0); }
 
 // Supabase limite à 1000 lignes par requête : pagination pour tout récupérer
 const get = async t => {
