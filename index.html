@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-19_2">
+<meta name="app-build" content="BUILD_2026-12-19_3">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -1072,8 +1072,8 @@ async function pushCardHTML(){
   const st=await pushStatus();
   if(st==="unsupported") return `<div class="todo-push off">🔔 Notifications non disponibles sur ce navigateur.<br><span class="es-hint2">Sur iPhone : ajoute l'app à l'écran d'accueil (Safari → Partager → Sur l'écran d'accueil) puis ouvre-la depuis l'icône.</span></div>`;
   if(st==="denied") return `<div class="todo-push off">🔕 Notifications bloquées — Réglages iPhone → Notifications → Pointage.</div>`;
-  if(st==="on") return `<div class="todo-push on">🔔 Rappels activés sur cet appareil : <b>8 h 30</b>, ménage <b>8 h 45</b>, départs en <b>pause déjeuner</b> (15 min avant chaque créneau) et <b>19 h 30</b>. <button class="vb-link" onclick="disablePush()">Désactiver</button></div>`;
-  return `<div class="todo-push"><b>🔔 Reçois un rappel automatique</b> — à faire du jour (8 h 30), ménage (8 h 45), départs en pause déjeuner (15 min avant chaque créneau) et point du soir (19 h 30).<br>
+  if(st==="on") return `<div class="todo-push on">🔔 Rappels activés sur cet appareil : <b>8 h 30</b>, ménage <b>9 h 00</b>, départs en <b>pause déjeuner</b> (15 min avant chaque créneau) et <b>19 h 30</b>. <button class="vb-link" onclick="disablePush()">Désactiver</button></div>`;
+  return `<div class="todo-push"><b>🔔 Reçois un rappel automatique</b> — à faire du jour (8 h 30), ménage (9 h 00), départs en pause déjeuner (15 min avant chaque créneau) et point du soir (19 h 30).<br>
     <button class="ov-save" style="margin-top:8px;" onclick="enablePush()">Activer sur cet appareil</button>
     <div class="form-error" id="pushMsg"></div></div>`;
 }
