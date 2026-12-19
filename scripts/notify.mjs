@@ -40,9 +40,12 @@ const ovrMap = {}; ovrs.forEach(o => { (ovrMap[o.date] = ovrMap[o.date] || {})[o
 const valSet = new Set(vals.map(v => v.date));
 const sigSet = new Set(sigs.map(s => s.week + "|" + s.emp_id));
 
+// Fermetures exceptionnelles (mêmes dates que JOURS_FERMES dans index.html)
+const JOURS_FERMES = { "2027-01-02": 1 };
 const since = e => (e.template && e.template.since) || null;
 const bornBy = (e, dk) => { const s = since(e); return !s || key(mondayOf(new Date(dk + "T12:00:00"))) >= s; };
 const planned = (dk, e) => {
+  if (JOURS_FERMES[dk]) return { work: false };
   const s = since(e); if (s && key(mondayOf(new Date(dk + "T12:00:00"))) < s) return { work: false };
   const o = ovrMap[dk] && ovrMap[dk][e.id]; if (o) return { work: !!o.work };
   const wd = new Date(dk + "T12:00:00").getDay();
@@ -63,6 +66,7 @@ if (slot === "menage") {
   const roster = actives.filter(e => ["aspirateur", "finition"].includes(posteOf(e)));
   const cmpMat = (a, b) => String(a.matricule || "").localeCompare(String(b.matricule || ""), "fr", { numeric: true });
   const plannedFull = (dk, e) => {
+    if (JOURS_FERMES[dk]) return { work: false };
     const t = e.template || {};
     const monday = key(mondayOf(new Date(dk + "T12:00:00")));
     if (t.since && monday < t.since) return { work: false };
@@ -144,6 +148,99 @@ const sendRetry = async (sub, payload) => { // 3 tentatives : Apple a parfois de
     }
   }
   console.log(`menage → envoyé à ${ok}/${subs.length} : ${body.replace("\n", " · ")}`);
+  process.exit(ok ? 0 : 1);
+}
+
+/* ---- Créneau "pause" : 15 min avant chaque départ en pause déjeuner ----
+   Réplique EXACTE de la répartition du planning (printWeekPlanningPDF dans index.html) :
+   4 créneaux (12h00, 12h45, 13h30, 14h15), aspirateur un par créneau (0106 puis 0007,
+   horaires 0113↔0106 inversés quand les deux sont là), finition en groupes équilibrés
+   (0116 et 0100 d'abord, 0087 toujours à 13h30). Absents du jour exclus. */
+if (slot === "pause") {
+  const target = process.env.PAUSE_TARGET || ""; // "12:00" | "12:45" | "13:30" | "14:15"
+  const SLOTS = ["12:00", "12:45", "13:30", "14:15"];
+  const sIdx = SLOTS.indexOf(target);
+  if (sIdx < 0) { console.log(`pause : cible inconnue "${target}"`); process.exit(0); }
+  const toMin = t => { if (!t || !t.includes(":")) return null; const [a, b] = t.split(":").map(Number); return a * 60 + b; };
+  const nowMin = paris.getHours() * 60 + paris.getMinutes();
+  const diff = toMin(target) - nowMin; // minutes avant le départ en pause
+  if (process.env.FORCE !== "1" && (day === 0 || diff <= 0 || diff > 25)) { console.log(`skip (pause ${target}) diff=${diff} d=${day}`); process.exit(0); }
+  const t0 = new Date(paris); t0.setHours(12, 0, 0, 0);
+  const dk = key(t0);
+  if (JOURS_FERMES[dk]) { console.log("pause : jour de fermeture"); process.exit(0); }
+  const posteOf = e => e.poste === "laveur" ? "finition" : (e.poste || "finition");
+  const roster = actives.filter(e => ["aspirateur", "finition"].includes(posteOf(e)));
+  const cmpM = (a, b) => String(a.matricule || "").localeCompare(String(b.matricule || ""), "fr", { numeric: true });
+  const plannedFull = (dk, e) => {
+    if (JOURS_FERMES[dk]) return { work: false };
+    const t = e.template || {};
+    const monday = key(mondayOf(new Date(dk + "T12:00:00")));
+    if (t.since && monday < t.since) return { work: false };
+    if (t.until && dk > t.until) return { work: false };
+    const o = ovrMap[dk] && ovrMap[dk][e.id];
+    if (o) return { work: !!o.work, arr: o.arr || "", dep: o.dep || "" };
+    const wd = new Date(dk + "T12:00:00").getDay();
+    const x = t[wd]; return x ? { work: !!x.work, arr: x.arr || "", dep: x.dep || "" } : { work: false };
+  };
+  const PAUSE_FIRST_ASP = ["0106", "0007"], PAUSE_FIRST_FIN = ["0116", "0100"];
+  const SLOTN = 4;
+  const pr = P => e => { const i = P.indexOf(String(e.matricule || "")); return i < 0 ? 9 : i; };
+  const okDay = e => { const p = plannedFull(dk, e), en = (recMap[dk] && recMap[dk][e.id]) || {};
+    return p.work && toMin(p.arr) != null && toMin(p.dep) != null && toMin(p.arr) <= 720 && toMin(p.dep) >= 780 && en.arr_status !== "absent"; };
+  const slotIdxMap = {};
+  // Aspirateur : un par créneau, chacun leur tour
+  const pa = pr(PAUSE_FIRST_ASP);
+  const aspS = roster.filter(e => posteOf(e) === "aspirateur" && okDay(e)).sort((a, b) => pa(a) - pa(b) || cmpM(a, b));
+  aspS.forEach((e, i) => { slotIdxMap[e.id] = Math.min(i, SLOTN - 1); });
+  const idOf = m => { const x = aspS.find(e => String(e.matricule || "") === m); return x ? x.id : null; };
+  const sA = idOf("0113"), sB = idOf("0106");
+  if (sA && sB) { const t = slotIdxMap[sA]; slotIdxMap[sA] = slotIdxMap[sB]; slotIdxMap[sB] = t; }
+  // Finition : groupes équilibrés sur les 4 créneaux
+  const pf = pr(PAUSE_FIRST_FIN);
+  const finAll = roster.filter(e => posteOf(e) === "finition" && okDay(e)).sort((a, b) => pf(a) - pf(b) || cmpM(a, b));
+  const fix87 = finAll.find(e => String(e.matricule || "") === "0087") || null;
+  if (fix87) slotIdxMap[fix87.id] = 2;
+  const fin = fix87 ? finAll.filter(e => e !== fix87) : finAll;
+  if (finAll.length) {
+    const nPrio = fin.filter(e => pf(e) < 9).length;
+    const base = Math.floor(finAll.length / SLOTN), ext = finAll.length % SLOTN;
+    const sizes = []; for (let s = 0; s < SLOTN; s++) sizes.push(base + (s < ext ? 1 : 0));
+    if (sizes[0] < nPrio) { sizes[0] = nPrio; const rest = finAll.length - nPrio, b2 = Math.floor(rest / (SLOTN - 1)), e2 = rest % (SLOTN - 1);
+      for (let s = 1; s < SLOTN; s++) sizes[s] = b2 + ((s - 1) < e2 ? 1 : 0); }
+    if (fix87) sizes[2] = Math.max(0, sizes[2] - 1);
+    let i = 0;
+    for (let s = 0; s < SLOTN; s++) for (let k = 0; k < sizes[s] && i < fin.length; k++, i++) slotIdxMap[fin[i].id] = s;
+    for (; i < fin.length; i++) slotIdxMap[fin[i].id] = SLOTN - 1;
+  }
+  const empPauseDur = e => parseInt((e.pause != null && e.pause !== "") ? e.pause : "45", 10) || 45;
+  const goers = roster.filter(e => slotIdxMap[e.id] === sIdx).sort(cmpM);
+  if (!goers.length) { console.log(`pause ${target} : personne sur ce créneau`); process.exit(0); }
+  const hLabel = target.replace(":", "h");
+  const lines = goers.map(e => `• ${(e.prenom || "").trim()} ${(e.nom || "").trim()}${empPauseDur(e) !== 45 ? ` (${empPauseDur(e)} min)` : ""}`);
+  const title = `🍽 Pause de ${hLabel} dans ${diff > 0 && diff <= 25 ? diff : 15} min`;
+  const body = lines.join("\n");
+  webpush.setVapidDetails("mailto:cbourgeoisfouad@gmail.com", VAPID_PUBLIC, VAPID_PRIVATE);
+  const sendRetry = async (sub, payload) => {
+    for (let t = 1; ; t++) {
+      try { await webpush.sendNotification(sub, payload); return true; }
+      catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) throw err;
+        console.error(`tentative ${t} KO`, err.statusCode || err.message);
+        if (t >= 3) return false;
+        await new Promise(r => setTimeout(r, 5000 * t));
+      }
+    }
+  };
+  const payload = JSON.stringify({ title, body, url: "/" });
+  let ok = 0;
+  for (const s of subs) {
+    try { if (await sendRetry({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)) ok++; }
+    catch (err) {
+      console.error("abonnement mort", err.statusCode);
+      await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    }
+  }
+  console.log(`pause ${target} → envoyé à ${ok}/${subs.length} : ${body.replace(/\n/g, " · ")}`);
   process.exit(ok ? 0 : 1);
 }
 

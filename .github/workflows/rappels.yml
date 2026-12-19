@@ -13,8 +13,14 @@ on:
   workflow_dispatch:
     inputs:
       slot:
-        description: "matin ou soir (test manuel)"
+        description: "matin, soir, menage ou pause"
         default: "soir"
+      target:
+        description: "pour slot=pause : 12:00, 12:45, 13:30 ou 14:15"
+        default: ""
+      force:
+        description: "1 = ignorer le garde-fou horaire (test)"
+        default: ""
 
 jobs:
   notifier:
@@ -39,6 +45,8 @@ jobs:
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           SLOT: ${{ steps.slot.outputs.slot }}
+          PAUSE_TARGET: ${{ github.event.inputs.target }}
+          FORCE: ${{ github.event.inputs.force }}
         run: |
           npm install --no-save web-push@3
           node scripts/notify.mjs
