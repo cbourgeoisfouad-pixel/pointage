@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-19_5">
+<meta name="app-build" content="BUILD_2026-12-19_6">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -867,10 +867,10 @@ const sb=window.supabase.createClient(SB_URL, SB_KEY);
 
 /* ---- Chargement de toutes les données depuis le cloud ---- */
 /* Supabase limite chaque requête à 1000 lignes : on pagine pour TOUT récupérer. */
-async function fetchAll(table){
+async function fetchAll(table, cols){
   const out=[], PAGE=1000;
   for(let i=0; i<50; i++){
-    const {data,error}=await sb.from(table).select("*").range(i*PAGE,(i+1)*PAGE-1);
+    const {data,error}=await sb.from(table).select(cols||"*").range(i*PAGE,(i+1)*PAGE-1);
     if(error) throw error;
     out.push(...(data||[]));
     if(!data || data.length<PAGE) return out;
@@ -879,17 +879,22 @@ async function fetchAll(table){
 }
 async function loadAll(){
   // On télécharge TOUT d'abord ; les données en mémoire ne sont remplacées qu'en cas de succès complet.
+  // Les IMAGES de signature (PNG base64, ~75 Ko pièce) ne sont PAS chargées ici : elles pesaient
+  // 19 Mo à chaque démarrage (échec sur 4G). Elles sont récupérées à la demande (ensureValSig /
+  // ensureWeekSig) quand on ouvre le relevé ou le rapport concerné.
   let cngRows=null, cngOk=true;
   const [emp,ovr,rec,val,wsig,resp]=await Promise.all([
     fetchAll("employees"), fetchAll("overrides"), fetchAll("records"),
-    fetchAll("validations"), fetchAll("week_signatures"), fetchAll("responsables")
+    fetchAll("validations","date,signer,snapshot,validated_at"),
+    fetchAll("week_signatures","week,emp_id,responsable,signed_at"),
+    fetchAll("responsables")
   ]);
   try{ cngRows=await fetchAll("conges"); }catch(e){ cngOk=false; }
   employees=[]; templates={}; overrides={}; records={}; validated={}; weekSigs={}; responsables=[]; conges=[]; congesTableOk=cngOk;
   if(cngOk) conges=(cngRows||[]).map(r=>({id:r.id,empId:r.emp_id,start:r.start_date,end:r.end_date,motif:r.motif||"conge"}));
   responsables=resp.slice().sort((a,b)=>(a.created_at||"").localeCompare(b.created_at||""));
-  val.forEach(r=>{ validated[r.date]={signer:r.signer||"",signature:r.signature||"",snapshot:r.snapshot||null,validated_at:r.validated_at}; });
-  wsig.forEach(r=>{ (weekSigs[r.week]=weekSigs[r.week]||{})[r.emp_id]={signature:r.signature||"",signed_at:r.signed_at,responsable:r.responsable||"",respSignature:r.resp_signature||""}; });
+  val.forEach(r=>{ validated[r.date]={signer:r.signer||"",signature:"",snapshot:r.snapshot||null,validated_at:r.validated_at}; });
+  wsig.forEach(r=>{ (weekSigs[r.week]=weekSigs[r.week]||{})[r.emp_id]={signature:"",signed_at:r.signed_at,responsable:r.responsable||"",respSignature:""}; });
   emp.forEach(r=>{
     templates[r.id]=r.template||defaultTemplate();
     employees.push({id:r.id,prenom:r.prenom||"",nom:r.nom||"",tel:r.tel||"",email:r.email||"",matricule:r.matricule||"",poste:r.poste||"finition",contrat:r.contrat||"",pause:(r.pause!=null?r.pause:"45"),archived:!!r.archived});
@@ -897,6 +902,18 @@ async function loadAll(){
   });
   ovr.forEach(r=>{ (overrides[r.date]=overrides[r.date]||{})[r.emp_id]={work:!!r.work,arr:r.arr||"",dep:r.dep||""}; });
   rec.forEach(r=>{ (records[r.date]=records[r.date]||{})[r.emp_id]={arrStatus:r.arr_status||"",arrTime:r.arr_time||"",retardMin:r.retard_min||0,absMotif:r.abs_motif||"",depStatus:r.dep_status||"",depTime:r.dep_time||"",hsMin:r.hs_min||0,nbJobs:r.nb_jobs||""}; });
+}
+/* Images de signature à la demande (jamais au démarrage — trop lourdes) */
+async function ensureValSig(dk){
+  const v=validated[dk]; if(!v || v._sigLoaded) return;
+  try{ const {data}=await sb.from("validations").select("signature").eq("date",dk);
+    v.signature=(data&&data[0]&&data[0].signature)||""; v._sigLoaded=true; }catch(e){}
+}
+async function ensureWeekSig(wk,id){
+  const s=weekSigs[wk]&&weekSigs[wk][id]; if(!s || s._sigLoaded) return;
+  try{ const {data}=await sb.from("week_signatures").select("signature,resp_signature").eq("week",wk).eq("emp_id",id);
+    if(data&&data[0]){ s.signature=data[0].signature||""; s.respSignature=data[0].resp_signature||""; }
+    s._sigLoaded=true; }catch(e){}
 }
 
 /* ---- Pastille d'état de sauvegarde (visible sur toutes les pages) ---- */
@@ -948,7 +965,11 @@ function syncSnapshot(dk,id){
     depStatus:en.depStatus||"",depTime:en.depTime||"",hsMin:en.hsMin||0,nbJobs:en.nbJobs||""};
   const i=v.snapshot.rows.findIndex(r=>(e.matricule&&r.matricule===e.matricule)||r.nom===empName(e));
   if(i>=0) v.snapshot.rows[i]=fresh; else if(p.work||en.arrStatus) v.snapshot.rows.push(fresh);
-  trackWrite(sb.from("validations").upsert({date:dk,signer:v.signer||null,signature:v.signature||null,snapshot:v.snapshot,validated_at:v.validated_at||new Date().toISOString()}))
+  // Ne JAMAIS envoyer la colonne signature si elle n'est pas chargée en mémoire
+  // (démarrage allégé) : l'upsert n'écrase que les colonnes présentes.
+  const up={date:dk,signer:v.signer||null,snapshot:v.snapshot,validated_at:v.validated_at||new Date().toISOString()};
+  if(v._sigLoaded) up.signature=v.signature||null;
+  trackWrite(sb.from("validations").upsert(up))
     .then(({error})=>syncErr("syncSnapshot",error));
 }
 function pushOvr(dk,id){ const o=overrides[dk][id]; trackWrite(sb.from("overrides").upsert({date:dk,emp_id:id,work:!!o.work,arr:o.arr||null,dep:o.dep||null})).then(({error})=>syncErr("pushOvr",error)); }
@@ -1906,7 +1927,13 @@ async function resync(why){
   const w=document.getElementById("syncWarn"); if(w) w.classList.add("show"); // avertir : données locales possiblement périmées
 }
 function saveCache(){
-  try{ localStorage.setItem("pointage_cache_v1", JSON.stringify({employees,templates,overrides,records,validated,weekSigs,responsables,conges})); }catch(e){}
+  // Jamais d'images de signature dans le cache local (elles le faisaient exploser) :
+  // elles se rechargent à la demande après un redémarrage.
+  try{
+    const valSlim={}; for(const k in validated){ const v=validated[k]; valSlim[k]={signer:v.signer,signature:"",snapshot:v.snapshot,validated_at:v.validated_at}; }
+    const wsSlim={}; for(const w in weekSigs){ wsSlim[w]={}; for(const id in weekSigs[w]){ const s=weekSigs[w][id]; wsSlim[w][id]={signature:"",signed_at:s.signed_at,responsable:s.responsable,respSignature:""}; } }
+    localStorage.setItem("pointage_cache_v1", JSON.stringify({employees,templates,overrides,records,validated:valSlim,weekSigs:wsSlim,responsables,conges}));
+  }catch(e){}
 }
 function applyCache(){
   try{
@@ -2013,7 +2040,7 @@ async function saveValidate(){
   const {error}=await trackWrite(sb.from("validations").upsert({date:dk,signer,signature,snapshot,validated_at:at}));
   btn.disabled=false; btn.textContent="Valider et figer la journée";
   if(error){ errEl.textContent="Erreur : "+error.message; return; }
-  validated[dk]={signer,signature,snapshot,validated_at:at};
+  validated[dk]={signer,signature,snapshot,validated_at:at,_sigLoaded:true};
   closeValidate(); renderHome();
 }
 
@@ -2230,9 +2257,10 @@ function clearEmpSignDay(dk){
   pushRec(dk,empSignId);
   openEmpSign(empSignId);
 }
-function openEmpSign(id){
+async function openEmpSign(id){
   empSignId=id; const e=employees.find(x=>x.id===id); if(!e) return;
   const wk=weekKeyOf(), sig=weekSigs[wk] && weekSigs[wk][id];
+  if(sig) await ensureWeekSig(wk,id); // les images de signature se chargent à la demande
   // enchaînement : s'il reste d'autres relevés à signer pour ce salarié, proposer le suivant
   let nextBtn="";
   if(sig){
@@ -2321,7 +2349,7 @@ async function saveEmpSign(){
   const {error}=await trackWrite(sb.from("week_signatures").upsert({week:wk,emp_id:empSignId,signature,responsable,resp_signature:respSignature,signed_at:at}));
   btn.disabled=false; btn.textContent="Valider les signatures";
   if(error){ errEl.textContent="Erreur : "+error.message; return; }
-  if(!weekSigs[wk]) weekSigs[wk]={}; weekSigs[wk][empSignId]={signature,signed_at:at,responsable,respSignature};
+  if(!weekSigs[wk]) weekSigs[wk]={}; weekSigs[wk][empSignId]={signature,signed_at:at,responsable,respSignature,_sigLoaded:true};
   openEmpSign(empSignId); // rester sur la page : relevé signé + bouton WhatsApp
 }
 function emailEmpGated(id){
@@ -2373,10 +2401,11 @@ function emailEmp(id){
   const subject=`Relevé de présence — ${empName(e)} — semaine ${period}`;
   window.location.href=`mailto:${encodeURIComponent(e.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
-function printEmpSign(){
+async function printEmpSign(){
   const e=employees.find(x=>x.id===empSignId); if(!e) return;
   const r=weekRepRows(e), ws=r.ws, last=new Date(ws); last.setDate(ws.getDate()+5);
-  const wk=weekKeyOf(), sig=weekSigs[wk] && weekSigs[wk][empSignId];
+  const wk=weekKeyOf(); await ensureWeekSig(wk,empSignId);
+  const sig=weekSigs[wk] && weekSigs[wk][empSignId];
   const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
   const rows=r.rows.map(x=>`<tr><td>${esc(x.day)}</td><td>${esc(x.presence)}</td><td style="text-align:right">${esc(x.worked)}</td></tr>`).join("");
@@ -2436,12 +2465,13 @@ function renderRecapList(){
     </div>`;
   }).join("");
 }
-function printWeekRecap(w){
+async function printWeekRecap(w){
   const ws=parseKey(w), last=new Date(ws); last.setDate(ws.getDate()+5);
   const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const period="du "+ws.getDate()+" au "+last.getDate()+" "+last.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
   const parts=weekParticipants(w); const list=(parts.length?parts:actives()).slice()
     .sort((a,b)=>String(a.matricule||"").localeCompare(String(b.matricule||""),"fr",{numeric:true}));
+  await Promise.all(list.map(e=>ensureWeekSig(w,e.id))); // images de signature à la demande
   // Page 1 : récap global (matricule en 1re colonne)
   let rows="", gTot=0, gSup=0; const details=[];
   list.forEach(e=>{ const r=weekRepRows(e,ws); const sp=weekSplit(e,r.total); gTot+=r.total; gSup+=sp.sup;
@@ -2788,8 +2818,9 @@ function renderRapportList(){
       </div><div style="color:var(--muted);font-size:22px;">›</div></div>`;
   }).join("");
 }
-function openRapport(dk){
+async function openRapport(dk){
   const v=validated[dk]; if(!v) return; const snap=v.snapshot||{rows:[]};
+  await ensureValSig(dk); // image de signature à la demande
   document.getElementById("rapTitle").textContent=frDate(parseKey(dk));
   const rows=(snap.rows||[]).map(r=>{
     const arr = r.arrStatus==="absent" ? `<span class="badge red">Absent${r.absMotif?" — "+absLabel(r.absMotif):""}</span>` :
@@ -2809,8 +2840,9 @@ function openRapport(dk){
   window.scrollTo(0,0);
 }
 function backRapport(){ document.getElementById("rapportDetail").style.display="none"; document.getElementById("rapportMain").style.display="block"; }
-function printRapport(dk){
+async function printRapport(dk){
   const v=validated[dk]; if(!v) return; const snap=v.snapshot||{rows:[]};
+  await ensureValSig(dk); // image de signature à la demande
   const esc=s=>String(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   const rowsHtml=(snap.rows||[]).map(r=>{
     const arr = r.arrStatus==="absent" ? "Absent"+(r.absMotif?" ("+absLabel(r.absMotif)+")":"") : (r.arrStatus?((ARR_LABEL[r.arrStatus]||"")+(r.arrTime?" — "+r.arrTime:"")):"—");
