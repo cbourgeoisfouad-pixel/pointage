@@ -1,5 +1,6 @@
 // Rappels Pointage — calcule ce qui reste à faire et l'envoie en notification push.
-// Lancé par GitHub Actions à 8h30 (sauf dimanche) et 19h30, heure de Paris.
+// Déclenché par le Mac de Charles (launchd → workflow_dispatch) : 8h30 matin,
+// 9h00 ménage, 11h42/12h27/13h12/13h57 pauses déjeuner, 19h30 soir.
 import webpush from "web-push";
 
 const SB_URL = "https://iicxvdjhlwjwlbacjqgk.supabase.co/rest/v1";

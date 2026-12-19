@@ -2,7 +2,7 @@ name: Rappels Pointage
 # Notifications push du Pointage. AUCUN cron GitHub : les crons « schedule » de ce
 # compte partent avec 1 à 8 h de retard (constaté déc. 2026), inutilisable.
 # C'est le Mac de Charles qui déclenche (launchd → ~/.pointage-build/notifs_dispatch.sh
-# → workflow_dispatch, départ immédiat) : 8h30 matin, 8h45 ménage,
+# → workflow_dispatch, départ immédiat) : 8h30 matin, 9h00 ménage,
 # 11h42/12h27/13h12/13h57 pauses déjeuner, 19h30 soir.
 # Le script scripts/notify.mjs revérifie l'heure de Paris et ignore les retards.
 on:
