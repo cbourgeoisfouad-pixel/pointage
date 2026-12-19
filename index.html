@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://iicxvdjhlwjwlbacjqgk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pointage — US Car Wash</title>
-<meta name="app-build" content="BUILD_2026-12-19_4">
+<meta name="app-build" content="BUILD_2026-12-19_5">
 <style>
   :root{
     --bg:#f3f4f6; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
@@ -203,6 +203,8 @@
   .ov-actions button{flex:1;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
   .ov-save{background:var(--primary);color:#fff;}
   #bootLoad{position:fixed;inset:0;background:#f4f5f7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;color:#4b5563;z-index:999;font-size:17px;line-height:1.8;padding:24px;}
+  #bootLoad .spin{width:46px;height:46px;border:5px solid #d7dbe2;border-top-color:var(--primary);border-radius:50%;animation:bootspin .9s linear infinite;margin-bottom:18px;}
+  @keyframes bootspin{to{transform:rotate(360deg);}}
   .ov-reset{background:#f3f4f6;color:var(--muted);}
 
   .hist-day{background:var(--card);border-radius:12px;padding:14px;margin:0 12px 10px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;}
@@ -1866,11 +1868,13 @@ async function enterApp(){
     // Première ouverture (aucune donnée locale) : écran d'attente + 3 tentatives,
     // sinon l'appli restait vide à jamais au moindre raté réseau.
     const ov=document.createElement("div"); ov.id="bootLoad";
-    ov.innerHTML="⏳<br>Chargement des données…"; document.body.appendChild(ov);
+    ov.innerHTML=`<div class="spin"></div><div id="bootTxt">Chargement des données…</div>`; document.body.appendChild(ov);
     let ok=false;
     for(let t=1;t<=3 && !ok;t++){
       try{ await loadAll(); ok=true; }
-      catch(e){ console.error("premier chargement, tentative "+t,e); await new Promise(r=>setTimeout(r,1500*t)); }
+      catch(e){ console.error("premier chargement, tentative "+t,e);
+        const bt=document.getElementById("bootTxt"); if(bt) bt.textContent="Connexion lente… nouvelle tentative";
+        await new Promise(r=>setTimeout(r,1500*t)); }
     }
     if(!ok){
       ov.innerHTML=`😕<br>Impossible de charger les données.<br>Vérifie ta connexion internet.<br><button class="ov-save" style="margin-top:14px;" onclick="location.reload()">Réessayer</button>`;
