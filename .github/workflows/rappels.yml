@@ -3,7 +3,7 @@ name: Rappels Pointage
 # compte partent avec 1 à 8 h de retard (constaté déc. 2026), inutilisable.
 # C'est le Mac de Charles qui déclenche (launchd → ~/.pointage-build/notifs_dispatch.sh
 # → workflow_dispatch, départ immédiat) : 8h30 matin, 8h45 ménage,
-# 11h38/12h23/13h08/13h53 pauses déjeuner, 19h30 soir.
+# 11h42/12h27/13h12/13h57 pauses déjeuner, 19h30 soir.
 # Le script scripts/notify.mjs revérifie l'heure de Paris et ignore les retards.
 on:
   workflow_dispatch:
