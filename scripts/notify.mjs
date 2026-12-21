@@ -150,8 +150,12 @@ if (slot === "menage") {
   for (const s of subs) {
     try { if (await sendRetry({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)) ok++; }
     catch (err) {
-      console.error("abonnement mort", err.statusCode);
-      await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+      // On ne supprime l'abonnement QUE si Apple dit qu'il est mort (404/410).
+      // Toute autre erreur (bug, réseau) ne doit JAMAIS effacer un abonnement valable.
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        console.error("abonnement mort", err.statusCode);
+        await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+      } else { console.error("envoi KO (abonnement conservé)", err.statusCode || err.message); }
     }
   }
   console.log(`menage → envoyé à ${ok}/${subs.length} : ${body.replace("\n", " · ")}`);
@@ -232,8 +236,12 @@ if (slot === "pause") {
   for (const s of subs) {
     try { if (await sendRetry({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)) ok++; }
     catch (err) {
-      console.error("abonnement mort", err.statusCode);
-      await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+      // On ne supprime l'abonnement QUE si Apple dit qu'il est mort (404/410).
+      // Toute autre erreur (bug, réseau) ne doit JAMAIS effacer un abonnement valable.
+      if (err.statusCode === 404 || err.statusCode === 410) {
+        console.error("abonnement mort", err.statusCode);
+        await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+      } else { console.error("envoi KO (abonnement conservé)", err.statusCode || err.message); }
     }
   }
   console.log(`pause ${target} → envoyé à ${ok}/${subs.length} : ${body.replace(/\n/g, " · ")}`);
@@ -278,7 +286,10 @@ let ok = 0;
 for (const s of subs) {
   try { if (await sendRetry({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)) ok++; }
   catch (err) {
-    await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    if (err.statusCode === 404 || err.statusCode === 410) {
+      console.error("abonnement mort", err.statusCode);
+      await fetch(`${SB_URL}/push_subs?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` } });
+    } else { console.error("envoi KO (abonnement conservé)", err.statusCode || err.message); }
   }
 }
 console.log(`envoyé à ${ok}/${subs.length} appareil(s) : ${body}`);
