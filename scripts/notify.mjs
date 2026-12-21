@@ -47,6 +47,19 @@ const sigSet = new Set(sigs.map(s => s.week + "|" + s.emp_id));
 
 // Fermetures exceptionnelles (mêmes dates que JOURS_FERMES dans index.html)
 const JOURS_FERMES = { "2027-01-02": 1 };
+// Envoi avec 3 tentatives (Apple a parfois des ratés passagers) — partagé par tous les créneaux.
+const sendRetry = async (sub, payload) => {
+  for (let t = 1; ; t++) {
+    try { await webpush.sendNotification(sub, payload); return true; }
+    catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) throw err;
+      console.error(`tentative ${t} KO`, err.statusCode || err.message);
+      if (t >= 3) return false;
+      await new Promise(r => setTimeout(r, 5000 * t));
+    }
+  }
+};
+
 const since = e => (e.template && e.template.since) || null;
 const bornBy = (e, dk) => { const s = since(e); return !s || key(mondayOf(new Date(dk + "T12:00:00"))) >= s; };
 const planned = (dk, e) => {
@@ -132,17 +145,6 @@ if (slot === "menage") {
   }
   body += "\n👆 Touche pour lui envoyer le WhatsApp";
   webpush.setVapidDetails("mailto:cbourgeoisfouad@gmail.com", VAPID_PUBLIC, VAPID_PRIVATE);
-const sendRetry = async (sub, payload) => { // 3 tentatives : Apple a parfois des ratés passagers
-  for (let t = 1; ; t++) {
-    try { await webpush.sendNotification(sub, payload); return true; }
-    catch (err) {
-      if (err.statusCode === 404 || err.statusCode === 410) throw err;
-      console.error(`tentative ${t} KO`, err.statusCode || err.message);
-      if (t >= 3) return false;
-      await new Promise(r => setTimeout(r, 5000 * t));
-    }
-  }
-};
   const payload = JSON.stringify({ title: "🧹 Ménage du jour", body, url });
   let ok = 0;
   for (const s of subs) {
@@ -225,17 +227,6 @@ if (slot === "pause") {
   const title = `🍽 Pause de ${hLabel} dans ${diff > 0 && diff <= 25 ? diff : 15} min`;
   const body = lines.join("\n");
   webpush.setVapidDetails("mailto:cbourgeoisfouad@gmail.com", VAPID_PUBLIC, VAPID_PRIVATE);
-  const sendRetry = async (sub, payload) => {
-    for (let t = 1; ; t++) {
-      try { await webpush.sendNotification(sub, payload); return true; }
-      catch (err) {
-        if (err.statusCode === 404 || err.statusCode === 410) throw err;
-        console.error(`tentative ${t} KO`, err.statusCode || err.message);
-        if (t >= 3) return false;
-        await new Promise(r => setTimeout(r, 5000 * t));
-      }
-    }
-  };
   const payload = JSON.stringify({ title, body, url: "/" });
   let ok = 0;
   for (const s of subs) {
