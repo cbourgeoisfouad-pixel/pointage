@@ -219,9 +219,15 @@ if (slot === "pause") {
     if (sizes[0] < nPrio) { sizes[0] = nPrio; const rest = finAll.length - nPrio, b2 = Math.floor(rest / (SLOTN - 1)), e2 = rest % (SLOTN - 1);
       for (let s = 1; s < SLOTN; s++) sizes[s] = b2 + ((s - 1) < e2 ? 1 : 0); }
     if (fix87) sizes[2] = Math.max(0, sizes[2] - 1);
-    let i = 0;
-    for (let s = 0; s < SLOTN; s++) for (let k = 0; k < sizes[s] && i < fin.length; k++, i++) slotIdxMap[fin[i].id] = s;
-    for (; i < fin.length; i++) slotIdxMap[fin[i].id] = SLOTN - 1;
+    // 0024, 0064, 0068 et 0112 : jamais deux sur le même créneau (demande du 25/12/2026)
+    const SEP = { "0024": 1, "0064": 1, "0068": 1, "0112": 1 };
+    const isSep = e => !!SEP[String(e.matricule || "")];
+    const q = fin.slice(), sepIn = [false, false, false, false];
+    for (let s = 0; s < SLOTN; s++) for (let k = 0; k < sizes[s] && q.length; k++) {
+      let j = q.findIndex(e => !isSep(e) || !sepIn[s]); if (j < 0) j = 0;
+      const e = q.splice(j, 1)[0]; if (isSep(e)) sepIn[s] = true; slotIdxMap[e.id] = s;
+    }
+    q.forEach(e => { slotIdxMap[e.id] = SLOTN - 1; });
   }
   const empPauseDur = e => parseInt((e.pause != null && e.pause !== "") ? e.pause : "45", 10) || 45;
   const goers = roster.filter(e => slotIdxMap[e.id] === sIdx).sort(cmpM);
